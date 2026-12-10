@@ -366,41 +366,46 @@ class WorkspaceTests(unittest.TestCase):
 
         from annotation import calibration_workspaces as cw
         root = Path(tempfile.mkdtemp()) / 'ws'
+        adj = root.parent / 'adj'
         with redirect_stdout(io.StringIO()):
-            self.assertEqual(cw.create(['wa', 'wb'], root, force=False), 0)
-        ws = cw.workspaces(root)
+            self.assertEqual(cw.create(['wa', 'wb'], root, force=False, adj=adj), 0)
+        ws = cw.workspaces(adj)
         for ann, d in ws.items():
             self.assertFalse((d / '.git').exists())
             names = {p.name for p in d.rglob('*')}
             self.assertFalse(names & {'calibration_key.csv', 'calibration_batch.py', 'calibration_report.py', 'rep_queue.csv', 'reps.csv'})
-            wq = pd.read_csv(d / 'data' / 'calibration_queue.csv')
+            self.assertFalse((d / 'data' / 'calibration_queue.csv').exists())
+            wq = pd.read_csv(d / cw.CLIPS)
             self.assertEqual(len(wq), 36)
             self.assertTrue(wq.rep_uid.str.match(r'^cal_\d\d$').all() and wq.video_id.str.match(r'^video_\d\d$').all())
             self.assertFalse(wq.video_id.str.contains('good|bad').any())
             self.assertTrue(wq.peak_depth.isna().all())
             self.assertTrue(set(wq.participant_id) <= set(pd.read_csv(QUEUE_CSV).participant_id))
             self.assertIn(f'--calibration-annotator {ann}', (d / 'start_annotation.ps1').read_text())
-        self.assertTrue((root / cw.ADJ / 'calibration_key.csv').exists())
+        self.assertTrue((adj / 'calibration_key.csv').exists())
         # one label in workspace A, then collect restores the original IDs and never overwrites
         from annotation.store import save_record
-        wq = pd.read_csv(ws['wa'] / 'data' / 'calibration_queue.csv')
+        wq = pd.read_csv(ws['wa'] / cw.CLIPS)
         row = wq.iloc[0].to_dict()
         save_record('wa', rec(row['rep_uid'], 'uncertain'), row, ws['wa'] / 'labels', lock_existing=True)
         with redirect_stdout(io.StringIO()):
-            self.assertEqual(cw.verify(root), 0)
+            self.assertEqual(cw.verify(adj), 0)
             dest = root.parent / 'collected'
-            cw.collect(root, dest)
+            cw.collect(adj, dest)
         got = json.loads((dest / 'wa.json').read_text())['records']
-        amap = pd.read_csv(root / cw.ADJ / 'alias_map.csv').set_index('rep_alias')
+        amap = pd.read_csv(adj / 'alias_map.csv').set_index('rep_alias')
         orig = amap.at[row['rep_uid'], 'rep_uid']
         self.assertEqual(list(got), [orig])
         self.assertEqual(got[orig]['video_id'], amap.at[row['rep_uid'], 'video_id'])
         self.assertFalse((dest / 'wb.json').exists())
         # verify catches a planted key or another annotator's file
-        shutil.copy(root / cw.ADJ / 'calibration_key.csv', ws['wb'] / 'data' / 'calibration_key.csv')
+        shutil.copy(adj / 'calibration_key.csv', ws['wb'] / 'data' / 'calibration_key.csv')
         (ws['wb'] / 'labels' / 'wa.json').write_text('{}')
+        (ws['wb'] / 'preview.png').write_bytes(b'x')
         with redirect_stdout(io.StringIO()) as out:
-            self.assertEqual(cw.verify(root), 1)
+            self.assertEqual(cw.verify(adj), 1)
+        self.assertIn('preview.png', out.getvalue())
         self.assertIn('calibration_key.csv', out.getvalue())
         self.assertIn('unexpected files in labels', out.getvalue())
+        (dest / 'wa.json').chmod(0o666)
         shutil.rmtree(root.parent)

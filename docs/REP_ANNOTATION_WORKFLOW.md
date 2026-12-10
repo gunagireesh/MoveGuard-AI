@@ -94,11 +94,11 @@ The live version of these numbers is always `data/annotations/export/ANNOTATION_
 
 **Steps** (updated after the integrity audit, `docs/CALIBRATION_AUDIT.md`)
 
-1. Workspaces (done 2026-12-10): `ml\.venv\Scripts\python -m annotation.calibration_workspaces create --annotators A1,A2` makes `..\moveguard-calibration\annotator_1`, `annotator_2` and `adjudicator_only` outside the repository. Check them with `... verify`.
+1. Workspaces (done 2026-12-10): `ml\.venv\Scripts\python -m annotation.calibration_workspaces create --annotators A1,A2` makes `..\moveguard-calibration\annotator_1` and `annotator_2`, and the separate adjudicator folder `..\moveguard-adjudicator-only\`, all outside the repository. Check them with `... verify`.
 2. Give each annotator **only their own workspace**, ideally on their own computer or Windows account. They run `start_annotation.ps1` and label all 36 (A1 on port 8766, A2 on 8767).
 3. When both have finished: `ml\.venv\Scripts\python -m annotation.calibration_workspaces collect`. This copies the labels into `data/annotations/calibration/labels/` with the original IDs and never overwrites.
 4. `ml\.venv\Scripts\python -m annotation.calibration_report --annotators A1,A2` gives Cohen's kappa for form and movement status, per-fault agreement, the disagreement list and the shallow-rule check. Progress: `annotation.progress` with the calibration `--queue/--labels-dir`.
-5. Only then the adjudicator opens `adjudicator_only\calibration_key.csv`. Review the results, update the guide, then freeze it with `ml\.venv\Scripts\python -m annotation.schema --agreed --version 1.0 --agreed-by "A1,A2"`.
+5. Only then the adjudicator opens `..\moveguard-adjudicator-only\calibration_key.csv`. Review the results, update the guide, then freeze it with `ml\.venv\Scripts\python -m annotation.schema --agreed --version 1.0 --agreed-by "A1,A2"`.
 6. The main 1,197-item pass starts only after the owner has reviewed the calibration results, using neutral-name workspaces as well (the original video names contain the dataset label).
 
 ## 5. Remaining manual work

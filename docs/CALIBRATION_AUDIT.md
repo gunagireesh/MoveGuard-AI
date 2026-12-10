@@ -28,8 +28,11 @@ Created by `ml\.venv\Scripts\python -m annotation.calibration_workspaces create 
 C:\Users\HP\Projects\moveguard-calibration\
   annotator_1\        A1 only (port 8766)
   annotator_2\        A2 only (port 8767)
-  adjudicator_only\   alias_map.csv, calibration_key.csv, workspaces.json (not for annotators)
+C:\Users\HP\Projects\moveguard-adjudicator-only\
+                      alias_map.csv, calibration_key.csv, workspaces.json, originals\, previous_build\ (not for annotators)
 ```
+
+(Updated in the second pass, section 6: the adjudicator folder was first inside `moveguard-calibration\` and is now a separate tree.)
 
 **Each workspace (44 files, about 102 MB) contains:**
 - the tool: server, storage, validation and the page;
@@ -106,3 +109,41 @@ Browser test on scratch copies of the workspaces:
 | Owner actions before starting | (1) Remove the old `calibration_queue.csv` and `tool_label.png` from the project Library, or confirm annotators can't see it. (2) Decide whether the workspaces stay on this Windows account or move to each annotator's own computer or account. (3) Give each annotator only their own folder. |
 
 **For the later full pass:** the main tool still shows original video names, which contain the label. Before the 1,197-item pass, the same neutral-name workspace approach should be used. That needs your approval.
+
+## 6. Final cleanup and security readiness (2026-12-10, second pass)
+
+**What changed:**
+- The workspace movement list is renamed from `calibration_queue.csv` to `data/clips.csv`, so no file in either workspace has that name.
+- The adjudicator area was moved out of the annotators' folder tree, to `C:\Users\HP\Projects\moveguard-adjudicator-only\`. It is no longer a sibling inside `moveguard-calibration\`. The first build was moved, not deleted, to `previous_build\`; its alias map and key are byte-identical to the new ones.
+- The two label-revealing originals I had shared in the project Library are kept in `moveguard-adjudicator-only\originals\`:
+  - `calibration_queue_with_dataset_label_commit63e8dc9.csv`, exported from git;
+  - `tool_label.png`.
+- `verify` now checks for:
+  - an **allowlist**: only the tool files, `data/clips.csv`, `data/videos/video_NN.mp4`, the annotator's own `labels/<ID>.json`, the 4 instruction files and Python bytecode may exist;
+  - symbolic links and junctions;
+  - adjudicator paths;
+  - the MP4 box tree (titles, comments, descriptions, cover thumbnails);
+  - identical movement lists and video bytes in both workspaces.
+- `collect` marks each collected label file read-only.
+
+| Requirement | Result |
+|---|---|
+| No `calibration_queue.csv`, `tool_label.png` or `calibration_key.csv` in either workspace | Verified (allowlist and name scan) |
+| No label-revealing file names | Clips `cal_01`–`cal_36`, videos `video_01`–`video_31`; no `good`/`bad` anywhere in names or text |
+| No label-revealing thumbnails, metadata or previews | No image files, `Thumbs.db` or `desktop.ini`; no NTFS alternate data streams; MP4 metadata holds only the encoder tag (`Lavf`), with no title, comment or cover image |
+| No git history | No `.git`; the workspaces are outside the repository |
+| No other annotator's annotations | Each `labels/` folder is empty and may only ever hold that annotator's own file |
+| Same 36 movements, neutral names | `data/clips.csv` SHA-256 `0B1987C8…C694` in both; all 31 videos byte-identical between the two workspaces |
+| Labels separate and locked independently | Test (scratch copies): both annotators labelled the same clip differently, and each kept their own; changing a saved label was refused (409) for each; writing under the other ID was refused (403) |
+| Adjudicator files not reachable through a workspace | Separate folder tree. The tool serves only its own page files and the 31 listed videos. 11 path-traversal probes (encoded `../`, backslashes, other folders, label files) all returned 404 or 403 |
+
+**Folders.** Each annotator gets exactly one:
+- Annotator A1: `C:\Users\HP\Projects\moveguard-calibration\annotator_1`. Start `start_annotation.ps1`, then open http://127.0.0.1:8766.
+- Annotator A2: `C:\Users\HP\Projects\moveguard-calibration\annotator_2`. Start `start_annotation.ps1`, then open http://127.0.0.1:8767.
+- Adjudicator / project lead only: `C:\Users\HP\Projects\moveguard-adjudicator-only` (alias map, key, originals, previous build).
+
+**Still for the owner to do:**
+- Delete `calibration_queue.csv` and `tool_label.png` from the project Library; the originals are preserved as above.
+- On one shared Windows login, the file system does not stop someone opening another folder. For strict separation, copy each annotator folder to that annotator's own computer or account.
+
+**Residual risk.** The video files are byte-identical copies of the public dataset files. Someone holding the original dataset could match them by hash. Re-encoding would remove this, but it is not done, because it would change the videos the labels refer to.
