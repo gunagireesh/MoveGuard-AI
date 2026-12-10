@@ -55,6 +55,8 @@ This changed baseline-relative values such as knee inward movement and heel lift
 | test | 13 | 4 | 6 | 7 | 7 | 6 |
 | **total** | **71** | **23** | 37 | 34 | 39 | 32 |
 
+Note on participant counts (clarified 2026-12-10): the split manifest `data/processed/splits/participants.csv` has 17 train, 4 validation and 4 test participants. The table counts only participants with at least one **included** session: subject_007 (train) is missing because all 4 of its front/side sessions had tracking below 80%, and subject_005 (validation) because its sessions were duplicates or had fewer than 3 reps. No participant changed split.
+
 29 of 100 front/side sessions were excluded:
 - 10 duplicates.
 - 11 with fewer than 3 reps.

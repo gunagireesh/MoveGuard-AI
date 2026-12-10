@@ -1,4 +1,4 @@
-# MoveGuard AI: repetition annotation guide (v1, 2026-12-10)
+# MoveGuard AI: repetition annotation guide (v1.1, 2026-12-10)
 
 This guide is for people labelling single squat repetitions in the annotation tool (`annotation/`).
 It replaces the spreadsheet workflow in `ANNOTATION_GUIDE.md` (Phase 4).
@@ -21,10 +21,13 @@ Do not write clinical words such as "valgus collapse", "injury risk", "weak glut
   - *cancelled*: tracking was lost, or the movement was too fast or too slow.
 
   Shallow and cancelled movements are included on purpose: some are complete squats with faults (for example shallow ones), others are incomplete or no squat at all. Step 1 below separates them.
-- **Identity:** participant ID, video ID, camera view and movement number. These are stored with your label automatically.
+- **Identity:** participant ID, a video name, camera view and movement number. These are stored with your label automatically.
+  In the calibration workspaces, videos have neutral names (video_01, video_02, ...) because the original file names contain the dataset's good/bad label. The original IDs are restored when labels are collected.
 - **Hidden on purpose:** the dataset's own "good"/"bad" video label, other annotators' labels (except when resolving disagreements) and the app's measurements. They could bias you.
 
-## Step 1: the clip
+## Step 1: movement status (always first)
+
+Nothing is pre-selected. Choose the movement status before anything else: form quality and faults stay locked until you have chosen a **complete repetition**, and stay locked for incomplete and non-squat movements.
 
 | Choice | Use when | Labels |
 |---|---|---|
@@ -39,7 +42,7 @@ Do not write clinical words such as "valgus collapse", "injury risk", "weak glut
 
 The movement type the app shows (*counted*, *shallow*, *cancelled*) is only the rep counter's guess. Many "shallow" items are complete shallow reps, and some "cancelled" items are complete reps that the tracker lost. Decide from the video.
 
-## Step 2: form label (exactly one)
+## Step 2: form quality (complete repetitions only, exactly one)
 
 | Label | Meaning | Example of what you might see |
 |---|---|---|
@@ -86,30 +89,18 @@ These are made up to show how to apply the rules. They are **not** labels of rea
 
 ## Calibration (before the main pass)
 
-Both annotators label the same **calibration batch** of 36 movements on their own, without talking about it. The batch has front and side views, ordinary reps, borderline and clear cases for every fault, and shallow and cancelled candidates. It uses train participants only.
+Both annotators label the same **calibration batch** of 36 movements on their own, without talking about it. The batch has front and side views, ordinary reps, borderline and clear cases for every fault, and shallow and cancelled candidates. It uses train-split participants only.
 
-Each annotator starts **their own blind session** with their own ID. Annotator 1:
+**Each annotator gets their own workspace folder** (`moveguard-calibrationnnotator_1` or `annotator_2`) and never opens the main project, the other workspace or the adjudicator folder. A workspace holds only the tool, the 36 clips under neutral names, this guide and that annotator's labels. It has no git history, no selection key, no dataset label and no measurements.
 
-```
-ml\.venv\Scripts\python -m annotation.server --queue data/annotations/calibration/calibration_queue.csv --labels-dir data/annotations/calibration/labels --calibration-annotator A1 --port 8766
-```
-
-Annotator 2 runs the same command with `--calibration-annotator A2 --port 8767`, and opens http://127.0.0.1:8767. In a blind session:
-- the ID is fixed, and the page refuses any other ID;
+In the workspace, run `start_annotation.ps1` and open the address it prints (annotator 1: http://127.0.0.1:8766, annotator 2: http://127.0.0.1:8767). In this blind session:
+- your ID is fixed and the page refuses any other ID;
 - you see only your own labels: other labels, which items others have done, and the disagreement view are all switched off;
-- **every label is locked once saved**, so the original independent label is kept as it was. Check before you press Save. If you made a mistake, say so in the calibration discussion;
-- labels are saved as `calibration/labels/A1.json` and `A2.json`. Do not open each other's files.
+- **every label is locked once saved**, so the original independent label is kept as it was. Check before you press Save. If you made a mistake, tell the project lead; it is discussed at calibration review, and the original stays recorded.
 
-Why each item was picked (the "key", including the dataset's good/bad label) is not in the folder. It is written only by the agreement report, and only once both annotators have labelled all 36 items:
+When both have finished, the project lead collects the labels (`annotation.calibration_workspaces collect`), restores the original IDs, and runs `annotation.calibration_report --annotators A1,A2`. The report gives Cohen's kappa for form, per-fault agreement and the disagreement list. Only after that, the adjudicator opens the selection key, which is kept in `moveguard-calibrationdjudicator_only`. Go through the disagreements together, and change this guide wherever a rule was unclear. When you agree, freeze the guide with `annotation.schema --agreed`. Calibration labels are not training data, and the main pass starts only after the calibration results have been reviewed.
 
-```
-ml\.venv\Scripts\python -m annotation.calibration_report --annotators A1,A2
-```
-
-This writes `calibration/export/CALIBRATION_AGREEMENT_REPORT.md`, with Cohen's kappa for form, per-fault agreement and the disagreement list. Go through the disagreements together, and change this guide wherever a rule was unclear. When you agree on the guide, freeze it with `annotation.schema --agreed`. Calibration labels are not training data. Do not start the main pass until the calibration results have been reviewed.
-
-For extra practice, `calibration_examples.csv` lists train-split reps where the app's measurement was at either end of its range for each fault. The measurement can be wrong (2D camera, landmark errors), so watch the clip and decide for yourself.
-Practise on these before labelling, and discuss them with the second annotator.
+**Practice clips are not for calibration.** `calibration_examples.csv` in the main project lists measurement extremes and overlaps the calibration batch, so annotators must not see it before calibration. It may be used for practice only afterwards.
 
 ## Second review and disagreements
 

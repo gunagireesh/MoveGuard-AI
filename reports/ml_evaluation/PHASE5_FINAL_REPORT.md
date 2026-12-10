@@ -14,6 +14,7 @@ Phase 6 (Adaption) has **not** been started.
   - train: 47 sessions, 16 participants;
   - val: 11 sessions, 3 participants;
   - test: 13 sessions, 4 participants.
+  - These are participants with at least one included session. The split manifest has 17 train, 4 validation and 4 test participants; subject_007 (train) and subject_005 (validation) had no session that passed the inclusion rules (clarified 2026-12-10).
 - Report: `reports/ml_evaluation/DATASET_READINESS_REPORT.md`.
 
 ## B. Features used

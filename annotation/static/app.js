@@ -165,7 +165,7 @@ function loadForm(rec) {
     $('notes').value = rec.notes || ''
     $('resolution').value = rec.resolution_note || ''
   } else {
-    f.querySelector('input[name=boundary][value=ok]').checked = true
+    // no default: the annotator must choose the movement status first
   }
   const hints = S.cfg.hard_to_see[S.cur.view] || {}
   for (const el of document.querySelectorAll('[data-hint]')) el.textContent = hints[el.dataset.hint] ? ' ' + hints[el.dataset.hint] : ''
@@ -175,7 +175,8 @@ function loadForm(rec) {
 function syncForm(e) {
   const f = $('form')
   const boundary = f.querySelector('input[name=boundary]:checked')?.value
-  const notRep = S.cfg.no_label_boundaries.includes(boundary)
+  // form quality and faults only for a COMPLETE repetition (and only after the movement status is chosen)
+  const notRep = !boundary || S.cfg.no_label_boundaries.includes(boundary)
   $('formSet').disabled = notRep; $('faultSet').disabled = notRep
   $('adjustRow').hidden = boundary !== 'adjusted'
   if (boundary === 'adjusted') {
@@ -215,6 +216,9 @@ function collect() {
 
 async function save() {
   if (!S.cur) return
+  if (!$('form').querySelector('input[name=boundary]:checked')) {
+    $('msg').textContent = 'Choose the movement status first (step 1).'; $('msg').className = 'msg err'; return
+  }
   const rec = collect()
   try {
     if (mode() === 'adjudicate') {
