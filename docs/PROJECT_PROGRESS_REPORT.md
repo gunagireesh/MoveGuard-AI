@@ -1,6 +1,6 @@
 # MoveGuard AI: project progress report
 
-Status as of 2026-12-10, 09:30 UTC.
+Status as of 2026-12-10, 10:00 UTC (Phase 6A added; Phase 5B section unchanged).
 
 | Phase | Status |
 |---|---|
@@ -12,7 +12,9 @@ Status as of 2026-12-10, 09:30 UTC.
 | **5B Manual calibration (36 movements, 2 annotators)** | **Postponed, not completed** (owner, 2026-12-10). No calibration results exist. |
 | Full rep annotation (1,197 movements) | Not started |
 | New rep-level model | Not started; no training until the owner approves |
-| 6 Adaption (feedback text) | Not started; needs approval |
+| **6A Intelligent movement feedback** (feedback engine, exercise library, results dashboard, Adaption preparation) | **Done, waiting for the owner's review** (2026-12-10). See `reports/phase6a/PHASE6A_TEST_REPORT.md` |
+| 6B Adaption training (feedback text) | Not started; needs approval and human review of the draft examples |
+| 7 | Not started; needs approval |
 
 ## Phase 5B state at postponement
 
@@ -29,3 +31,11 @@ Status as of 2026-12-10, 09:30 UTC.
 1. Decide what to do with `A2.json`: keep it, or move it to `excluded_labels\` like A1's.
 2. Run `start_annotation.ps1` in each workspace, then open http://127.0.0.1:8766 (A1) and http://127.0.0.1:8767 (A2).
 3. After both finish: run `annotation.calibration_workspaces collect`, then `annotation.calibration_report --annotators A1,A2`, then the owner's review.
+
+## Phase 6A summary
+
+- Rule-based feedback engine on the Phase 3 measurements: six categories, each finding with its measurement, value, reference, explanation and uncertainty. No feedback from unreliable reps.
+- Curated exercise library (8 exercises) with instructions, purpose, categories, safety and review status. General educational guidance, not reviewed by a professional.
+- Results dashboard on the Camera page and the Results page (last session, this browser tab only), separating measured values, rule-based feedback and the experimental model.
+- Adaption preparation: schema, 9 hand-written draft examples (all pending human review), export script for approved rows only. Nothing uploaded, nothing trained.
+- The 62% model was not retrained or changed. No videos were labelled.

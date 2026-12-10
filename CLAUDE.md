@@ -76,6 +76,12 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
   - A1 workspace labels: empty. Calibration key, alias map, originals and previous build kept in the adjudicator folder (key never opened).
   - 62% session model unchanged (archive checksums 20/20 OK; production JSON identical to the baseline).
   - Status details: `docs/PROJECT_PROGRESS_REPORT.md`.
+- **Phase 6A (2026-12-10): feedback engine, exercise library, results dashboard, Adaption prep. Built and tested; WAITING FOR OWNER REVIEW.**
+  Checkpoint tag `pre-phase6a-checkpoint`. Rules only (`features/feedback/feedbackEngine.ts`), reads SessionSummary, never the ML model.
+  Reliability gate: rep needs ≥80% usable frames and key visibility ≥0.5; <2 reliable reps = no movement feedback; consistent = ≥50% of reps and ≥2,
+  else "occasional" (no exercises). Exercises: curated `EXERCISES_FOR_OBSERVATION`, max 2 per finding, 4 total; library unreviewed (never fill reviewer fields
+  without a real review). Results page shows the last session from sessionStorage (tab only). Adaption: `adaption/` schema + 9 hand-written drafts,
+  all `pending_human_review`; export script exports approved rows only and never uploads. Do NOT start Phase 6B (Adaption training) or Phase 7 before approval.
 
 ## Where things are
 
@@ -90,7 +96,9 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
   `repCounter` (state machine), `observations` (rules and thresholds), `exerciseLibrary`, `analyzer` (session), `__tests__/`.
 - `src/hooks/usePoseTracking.ts` calls `onFrame` for every processed frame; `useSquatSession.ts` feeds the analyser.
 - `src/features/squat/formModel.ts`, `modelFeatures.ts`, `model/squatFormModel.json`: Phase 5 model in the app.
-- `src/components/squat/`: `SquatLivePanel`, `SessionSummaryCard`, `FormModelCard`. Page: `src/pages/CameraAssessment.tsx`.
+- `src/components/squat/`: `SquatLivePanel`, `SessionSummaryCard` (Phase 6A results dashboard), `FormModelCard`. Page: `src/pages/CameraAssessment.tsx`.
+- `src/features/feedback/feedbackEngine.ts` (+ `__tests__`), `src/components/feedback/FeedbackSections.tsx`, `src/features/session/lastSession.ts`, `src/styles/feedback.css`.
+- `src/features/squat/exerciseLibrary.ts`: curated library (single source). `adaption/`: Adaption schema, drafts, export script. Docs: `docs/FEEDBACK_ENGINE.md`, `docs/EXERCISE_LIBRARY.md`.
 
 ## Pending tasks
 
@@ -98,11 +106,15 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
 2. **Postponed (Phase 5B):** blind calibration of 36 movements in the two workspaces (restart: `start_annotation.ps1` in each),
    then owner review; then the full pass (1,197 items, neutral-name workspaces), blind second pass (340), disagreements, export.
    Only after the owner approves the annotation results: a rep-level model. Decide first what to do with A2's pre-postponement labels.
-3. A real-camera test of the summary card ("Form model (experimental baseline)").
-4. Phase 6 (only after approval): Adaption for feedback text. Later: FastAPI backend (`backend/`).
-5. Later: save session summaries and show them on Results and the Dashboard (currently not stored).
+3. A real-camera test of the Phase 6A results dashboard (Camera page summary and Results page), including the experimental model section.
+3a. Phase 6A review by the owner; professional review of the exercise library; human review of the Adaption drafts. Then (only on approval) Phase 6B.
+4. Phase 6B (only after approval): Adaption for feedback text (see `adaption/README.md`). Later: Phase 7, FastAPI backend (`backend/`).
+5. Later: a saved session history on Results and the Dashboard (now only the last session, in the current browser tab).
 
 ## Known issues and limitations
+
+- Phase 6A feedback thresholds are the Phase 3 starting values, not validated on verified rep labels. Near-threshold results vary between runs (shown as occasional/borderline).
+- Exercise library and Adaption drafts are unreviewed: no professional has approved them.
 
 - Thresholds (`REP_THRESHOLDS`, `OBSERVATION_THRESHOLDS`) are starting values, checked only on synthetic test poses. They need tuning on real squats.
 - Front-view knee angles are 2D front-plane angles, not true flexion. This is labelled in the UI.

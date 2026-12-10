@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CameraView } from '../features/pose/landmarks'
 import { SquatAnalyzer, type LiveSnapshot, type SessionSummary } from '../features/squat/analyzer'
 import type { PoseFrame } from './usePoseTracking'
+import { saveLastSession } from '../features/session/lastSession'
 
 const UI_UPDATE_MS = 250
 
@@ -30,7 +31,9 @@ export function useSquatSession(view: CameraView) {
     const analyzer = analyzerRef.current
     if (!analyzer) return
     analyzerRef.current = null
-    setSummary(analyzer.finish(performance.now()))
+    const result = analyzer.finish(performance.now())
+    saveLastSession(result)
+    setSummary(result)
     setLive(null)
     setRunning(false)
   }, [])

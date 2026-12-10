@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "moveguard-ai/adaption/feedback_example.schema.json",
+  "title": "MoveGuard AI squat feedback example (instruction/response)",
+  "description": "One instruction/response pair: structured findings from the feedback engine (input) and plain-language feedback text (response). Draft schema v0.1.0 for later use with Adaption. Not used for training until examples are human-reviewed and approved.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "schema_version", "task", "instruction", "input", "response", "metadata"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^mg-fb-(draft|v[0-9]+)-[0-9]{3,}$" },
+    "schema_version": { "const": "0.1.0" },
+    "task": { "const": "squat_feedback_text" },
+    "instruction": { "type": "string", "minLength": 40 },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["view", "reps_counted", "reliable_reps", "tracking", "findings", "not_assessed", "exercise_ids", "tracking_tips"],
+      "properties": {
+        "view": { "enum": ["front", "side"] },
+        "reps_counted": { "type": "integer", "minimum": 0 },
+        "reliable_reps": { "type": "integer", "minimum": 0 },
+        "tracking": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["level", "tracked_share"],
+          "properties": {
+            "level": { "enum": ["good", "reduced", "insufficient"] },
+            "tracked_share": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["observation_id", "category", "status", "reps_seen", "reps_checked", "measurement", "uncertainty"],
+            "properties": {
+              "observation_id": { "enum": ["knee-inward-left", "knee-inward-right", "knee-inward-uneven", "knee-angle-uneven", "hip-uneven", "depth-above-parallel", "trunk-lean", "heel-lift"] },
+              "category": { "enum": ["knee-alignment", "depth", "trunk-lean", "left-right", "heel"] },
+              "status": { "enum": ["observed", "occasional"] },
+              "reps_seen": { "type": "integer", "minimum": 1 },
+              "reps_checked": { "type": "integer", "minimum": 1 },
+              "measurement": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["label", "value", "reference"],
+                "properties": { "label": { "type": "string" }, "value": { "type": "string" }, "reference": { "type": "string" } }
+              },
+              "uncertainty": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "not_assessed": { "type": "array", "items": { "type": "string" } },
+        "exercise_ids": { "type": "array", "items": { "enum": ["box-squat", "knee-to-wall", "calf-stretch", "clamshell", "glute-bridge", "split-squat", "wall-squat", "tempo-squat"] }, "maxItems": 4 },
+        "tracking_tips": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "response": { "type": "string", "minLength": 40 },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scenario", "data_origin", "authored_by", "templates_version", "review_status", "reviewed_by", "review_date", "professional_approval", "review_notes"],
+      "properties": {
+        "scenario": { "type": "string" },
+        "data_origin": { "type": "string" },
+        "authored_by": { "type": "string" },
+        "templates_version": { "type": "string" },
+        "review_status": { "enum": ["pending_human_review", "changes_requested", "approved", "rejected"] },
+        "reviewed_by": { "type": ["string", "null"], "description": "Name and role of the real human reviewer. Never filled in automatically." },
+        "review_date": { "type": ["string", "null"], "format": "date" },
+        "professional_approval": { "type": ["string", "null"], "description": "Qualified professional who approved the content, with credentials. Null unless a real professional approved it." },
+        "review_notes": { "type": "string" }
+      }
+    }
+  }
+}

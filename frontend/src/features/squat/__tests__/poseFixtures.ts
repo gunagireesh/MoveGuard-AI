@@ -24,6 +24,8 @@ export interface PoseParams {
   valgusRight?: number
   /** Side view: heel rise at full depth in pixels. */
   heelRise?: number
+  /** Side view: multiplies the trunk angle (default 1 = up to 40° at full depth). */
+  trunkScale?: number
   /** Visibility for every point (default 0.95), and overrides per index. */
   visibility?: number
   visibilityOverride?: Record<number, number>
@@ -55,6 +57,7 @@ type P = { x: number; y: number }
 
 export function makePose(p: PoseParams): NormalizedLandmark[] {
   const a = angles(p.q)
+  a.trunk *= p.trunkScale ?? 1
   const pts: P[] = Array.from({ length: 33 }, () => ({ x: W / 2, y: H / 2 }))
 
   if (p.view === 'side') {

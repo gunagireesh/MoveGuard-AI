@@ -4,7 +4,7 @@ Phone-camera squat movement screening for **Unscripted '26, Track 04: Catching I
 
 MoveGuard AI gives **movement observations for education only**. It is not a medical device and does not diagnose injuries or conditions.
 
-## Current status: rep-level annotation workflow (after Phase 5 review)
+## Current status: Phase 6A movement feedback, waiting for review
 
 What works now:
 
@@ -40,7 +40,15 @@ What works now:
 
 - **After the Phase 5 review:** the model is kept as an experimental baseline only. A local rep annotation tool (`annotation/`) is ready for hand-labelling each repetition; see [docs/REP_ANNOTATION_WORKFLOW.md](docs/REP_ANNOTATION_WORKFLOW.md). No repetitions are labelled yet.
 
-Not built yet: the backend, saved session history and feedback text (Adaption). The app shows empty states instead of fake results.
+- **Phase 5B (manual calibration):** postponed, not completed. No repetition labels have been verified.
+- **Phase 6A:** explainable feedback engine, curated exercise library and a new results dashboard:
+  - Six categories: knee alignment, depth, trunk lean, left-right differences, heel movement (only when measurable) and tracking quality. Each is assessed only from the view that can measure it.
+  - Every finding names the measurement that triggered it, its value and reference value, explains it in plain language and says how sure it is. Unreliable reps are left out; with fewer than 2 reliable reps there is no movement feedback.
+  - Exercises come from a curated library with the reason for each and safety notes. They are general educational guidance and not yet reviewed by a qualified professional.
+  - The results screen separates **Measured**, **Rule-based feedback** and **Experimental ML**. The last session also appears on the Results page until the browser tab is closed.
+  - Docs: [docs/FEEDBACK_ENGINE.md](docs/FEEDBACK_ENGINE.md), [docs/EXERCISE_LIBRARY.md](docs/EXERCISE_LIBRARY.md), [adaption/README.md](adaption/README.md) (Adaption preparation only, no training), [reports/phase6a/PHASE6A_TEST_REPORT.md](reports/phase6a/PHASE6A_TEST_REPORT.md).
+
+Not built yet: the backend, a saved session history and Adaption-generated feedback text. The app shows empty states instead of fake results.
 
 ## Folder structure
 
@@ -242,7 +250,8 @@ npm run dev:phone
 | 5 | Side view | Side view, stand side-on, 5 squats | Near-side knee angle (close to 180° standing, smaller at the bottom), hip angle and trunk lean change; far side shows "not measured" |
 | 6 | Wrong view | Side view selected but face the camera | "You seem to be facing the camera" and measurements pause |
 | 7 | Missing landmarks | Step out of frame mid-squat | That squat is not counted; summary lists it under "not counted" |
-| 8 | Summary | Press Finish session | Total reps, averages, deviations, view used, limitations and exercises |
+| 8 | Summary | Press Finish session | Overview, measured values, feedback per category with measurement and reference, exercises with reasons, experimental model result, limitations |
+| 9 | Results page | Open Results after finishing | The same session is shown; Clear removes it; closing the tab removes it |
 
 ## Roadmap
 
@@ -251,5 +260,6 @@ npm run dev:phone
 - **Phase 3 (done, awaiting real-camera review):** live squat analysis
 - **Phase 4 (done):** dataset preparation (Mendeley squat videos, landmarks, features, splits). See `ml/README.md` and `docs/PHASE4_DATASET.md`
 - **Phase 5 (done, kept as experimental baseline):** own session-level squat form model. See `docs/ML_MODEL_DOCUMENTATION.md`
-- **Now:** rep-level hand annotation (`annotation/`), then a rep-level model after approval
-- **Later phases (need approval):** feedback text (Adaption), FastAPI backend
+- **Phase 5B (postponed):** rep-level hand annotation calibration (`annotation/`)
+- **Phase 6A (done, waiting for review):** feedback engine, exercise library, results dashboard, Adaption preparation
+- **Later phases (need approval):** Phase 6B Adaption feedback text, Phase 7, FastAPI backend
