@@ -1,5 +1,6 @@
 import type { SessionSummary } from '../../features/squat/analyzer'
 import { formatAngle, formatDuration, formatPercent } from '../../features/squat/format'
+import FormModelCard from './FormModelCard'
 
 const DEPTH_LABEL = {
   'parallel-or-below': 'Hips at or below knee height',
@@ -53,6 +54,8 @@ export default function SessionSummaryCard({ summary: s }: { summary: SessionSum
           )}
         </div>
       </div>
+
+      <FormModelCard result={s.model} />
 
       <div>
         <h3 className="summary__heading">Observed movement deviations</h3>

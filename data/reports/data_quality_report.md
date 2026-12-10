@@ -1,6 +1,6 @@
 # Data quality report
 
-Generated 2026-12-09 21:55 by ml/scripts/05_quality_report.py.
+Generated 2026-12-10 09:11 by ml/scripts/05_quality_report.py.
 
 - Videos checked: 150. Decodable: 150. Landmarks extracted: 150.
 - Frames processed: 66,703; frames with a person: 65,006.

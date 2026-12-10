@@ -1,0 +1,59 @@
+{
+  "name": "moveguard-squat-form",
+  "version": "0.1.0",
+  "trained_utc": "2026-12-10T03:42:13+00:00",
+  "selected": "logistic_regression",
+  "selection_reason": "random_forest scored 0.703 vs logistic regression 0.687; the gap is under the pre-set margin of 0.05, so the simpler, exactly portable and explainable model is kept",
+  "target": "session-level squat form (good/bad), front or side view",
+  "positive_class": "bad",
+  "feature_names": [
+    "view_side",
+    "peak_depth_median",
+    "rep_duration_s_median",
+    "descent_s_median",
+    "ascent_s_median",
+    "visibility_mean",
+    "front_knee_angle_median",
+    "front_knee_angle_lr_diff_median",
+    "front_knee_inward_max_median",
+    "front_knee_inward_lr_diff_median",
+    "front_hip_tilt_abs_median",
+    "side_knee_angle_median",
+    "side_hip_angle_median",
+    "side_trunk_lean_median",
+    "side_hip_below_knee_median",
+    "side_heel_lift_median"
+  ],
+  "sklearn_version": "1.9.1",
+  "training_data": {
+    "dataset": "Mendeley kgbb3yn47p v3 (CC BY 4.0)",
+    "fit_on": "train+val",
+    "counts": {
+      "train": {
+        "sessions": 47,
+        "participants": 16,
+        "good": 26,
+        "bad": 21,
+        "front": 26,
+        "side": 21
+      },
+      "val": {
+        "sessions": 11,
+        "participants": 3,
+        "good": 5,
+        "bad": 6,
+        "front": 6,
+        "side": 5
+      },
+      "test": {
+        "sessions": 13,
+        "participants": 4,
+        "good": 6,
+        "bad": 7,
+        "front": 7,
+        "side": 6
+      }
+    }
+  },
+  "checkpoint_stamp": "20261210T034213Z"
+}

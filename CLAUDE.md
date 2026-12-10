@@ -21,6 +21,7 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
 
 - Inside `frontend/`: `npm run dev` (http://localhost:5173; the owner usually has it running already), `npm run dev:phone`, `npm test`, `npm run lint`, `npm run build`.
 - Dataset pipeline: see `ml/README.md`. Python 3.13 venv at `ml/.venv` (`ml\.venv\Scripts\python`). Python tests: `ml\.venv\Scripts\python -m unittest discover -s ml\tests -v`.
+- Phase 5 model: `ml\.venv\Scripts\python -m training.preprocess`, then `training.train`, `training.export_model`, `training.evaluate` (run from the project root). Tests: `ml\.venv\Scripts\python -m unittest discover -s training\tests -t .`. Guide: `docs/MODEL_USAGE_GUIDE.md`.
 - Backups: `python tools/backup_project.py --name <name>` writes `backups/<name>/` and a verified ZIP.
 
 ## Completed phases
@@ -37,25 +38,38 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
   and an annotation guide. Details: `docs/PHASE4_DATASET.md`. Data lives in `data/` (git-ignored).
   Results: 150 squat videos (25 participants, subject_025 absent; 25 good and 25 bad per view; 15 fps), all decoded and CRC-verified,
   66,703 frames, 1,666 counted reps (front 555, side 516, diagonal 595), 92 of 100 front/side videos usable,
-  splits 17 / 4 / 4 participants with no overlap, 1,071 front/side reps in the annotation template.
+  splits 17 / 4 / 4 participants with no overlap, 1,071 front/side reps in the annotation template. Owner approved Phase 4 (2026-12-10).
+- **Git checkpoint before Phase 5:** commit 8e85518, tag `pre-phase5-checkpoint`.
+- **Phase 5 (2026-12-10): own ML model, built, trained and integrated. Waiting for the owner's review. Do NOT start Phase 6 (Adaption) before approval.**
+  No verified rep labels exist (0 of 1,666), so there is NO rep-level classifier. Instead a session-level good/bad model
+  (logistic regression, 16 features, `training/`), trained on 58 front/side sessions (19 participants) after removing 5 pairs of
+  byte-identical dataset videos (3 with opposite labels, 2 leaking across splits). Grouped CV macro-F1 0.69 ± 0.03; held-out test
+  (13 sessions, 4 people) accuracy 0.62, macro-F1 0.61, FPR 0.50. Side view is near chance, so the app gives no side-view verdict.
+  App: `formModel.ts` + `modelFeatures.ts` (exact port), card in the session summary, no confidence % shown.
+  Docs: `docs/ML_MODEL_DOCUMENTATION.md`, `DATASET_TRAINING_REPORT.md`, `MODEL_EVALUATION_REPORT.md`, `MODEL_LIMITATIONS.md`, `MODEL_USAGE_GUIDE.md`.
+  Fixed a Phase 4 bug found by the new parity test: Python rep features included the frame that completes the rep; now [start, end) like the app (04–06 re-run, counts and splits unchanged).
 
 ## Where things are
 
 - `ml/scripts/01..07_*.py`: dataset pipeline; `ml/scripts/squat_features.py` is the Python port of the app's squat maths. Keep the two in sync (parity test: `frontend/parity/parity.test.ts`).
 - `data/`: raw videos, organized copies, metadata, landmarks, features, reports, splits, annotations.
+- `training/`: Phase 5 (config, preprocess, features, train, evaluate, predict, export_model, tests). `models/production/` (JSON, ONNX, joblib, model card), `models/checkpoints/`, `reports/ml_evaluation/`, `reports/plots/`.
+  The feature order in `training/config.py` FEATURES must match `frontend/src/features/squat/modelFeatures.ts`; `checkSpec` throws if not.
 
 - `src/features/pose/`: model loading, landmark names, full-body check (`checkBody`), drawing.
 - `src/features/squat/`: `geometry` (angles), `filters` (smoothing), `measure` (per frame, per view),
   `repCounter` (state machine), `observations` (rules and thresholds), `exerciseLibrary`, `analyzer` (session), `__tests__/`.
 - `src/hooks/usePoseTracking.ts` calls `onFrame` for every processed frame; `useSquatSession.ts` feeds the analyser.
-- `src/components/squat/`: `SquatLivePanel`, `SessionSummaryCard`. Page: `src/pages/CameraAssessment.tsx`.
+- `src/features/squat/formModel.ts`, `modelFeatures.ts`, `model/squatFormModel.json`: Phase 5 model in the app.
+- `src/components/squat/`: `SquatLivePanel`, `SessionSummaryCard`, `FormModelCard`. Page: `src/pages/CameraAssessment.tsx`.
 
 ## Pending tasks
 
 1. Owner's real-camera test of Phase 3 (README "Squat analysis checklist"), then tune thresholds from what they see.
-2. Owner's review of Phase 4 results. Then manual rep annotation (`data/annotations/`).
-3. Phase 5 (only after approval): own Python classifier (`ml/`). Later: FastAPI backend (`backend/`), Adaption for feedback text.
-4. Later: save session summaries and show them on Results and the Dashboard (currently not stored).
+2. Owner's review of Phase 5 model results (docs/MODEL_EVALUATION_REPORT.md) and a real-camera test of the new summary card.
+3. Manual rep annotation (`data/annotations/`, two reviewers) to allow a rep-level model and fault types; more participants.
+4. Phase 6 (only after approval): Adaption for feedback text. Later: FastAPI backend (`backend/`).
+5. Later: save session summaries and show them on Results and the Dashboard (currently not stored).
 
 ## Known issues and limitations
 
@@ -65,6 +79,12 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
 - Rep counting assumes the person starts standing and the camera stays still. Walking toward or away from the camera mid-rep can cancel that rep.
 - Trunk lean assumes a level camera.
 - Dataset labels are per video (good/bad). No rep-level or fault-type labels exist until manual review.
+- The public dataset contains 5 pairs of byte-identical videos (3 with opposite labels). They are excluded in `training/preprocess.py`.
+- Phase 5 model is weak and small-sample: test accuracy 0.62 on 13 sessions, half of the good test sessions flagged bad, side view near chance (no verdict shown). Timing features carry weight, so squat speed changes the result.
+- The app's Phase 3 observation rules do not separate the dataset's good/bad labels (macro-F1 about 0.5).
+- The test split was scored twice by the same protocol (before and after the rep-window fix); reported numbers are the corrected run.
+- `models/checkpoints/` holds two runs from before the rep-window fix (stamps 033517Z and 033614Z); only 034213Z is current.
+- `data/annotations/rep_annotations_template.csv` end_frame values are from before the rep-window fix (one frame later); end_s is unchanged.
 - In this dataset, heels and ankles are often below the 0.5 visibility threshold in front view, so the app's full-body check (which requires heels) rejects many frames. Consider relaxing it after review.
 - Diagonal videos are not analysed by the app; only their landmarks, rep timing and depth are kept.
 - The browser smoke test used Chrome's fake camera (no person), so it checks the wiring only, not the measurements.

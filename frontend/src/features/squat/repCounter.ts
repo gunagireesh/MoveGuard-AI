@@ -52,7 +52,8 @@ export const REP_THRESHOLDS = {
 export type RepEvent =
   | { type: 'rep-start'; t: number }
   | { type: 'bottom'; t: number; depth: number }
-  | { type: 'rep'; startT: number; endT: number; peakDepth: number; count: number }
+  /** bottomT: time of the deepest point (used for descent and ascent durations). */
+  | { type: 'rep'; startT: number; bottomT: number; endT: number; peakDepth: number; count: number }
   | { type: 'shallow'; peakDepth: number }
   | { type: 'cancelled'; reason: 'tracking-lost' | 'too-fast' | 'too-slow' }
 
@@ -70,6 +71,7 @@ export class RepCounter {
   private lostSince: number | null = null
   private repStart = 0
   private peak = 0
+  private peakT = 0
   private trough = 0
   private reachedBottom = false
 
@@ -126,13 +128,14 @@ export class RepCounter {
           this.phase = 'descending'
           this.repStart = t
           this.peak = depth
+          this.peakT = t
           this.reachedBottom = false
           events.push({ type: 'rep-start', t })
         }
         break
 
       case 'descending':
-        this.peak = Math.max(this.peak, depth)
+        this.newPeak(depth, t)
         if (depth >= T.bottomMin) this.reachedBottom = true
         if (depth < T.standExit) this.finish(t, events)
         else if (this.peak - depth > T.riseFromPeak) {
@@ -146,7 +149,7 @@ export class RepCounter {
         break
 
       case 'bottom':
-        this.peak = Math.max(this.peak, depth)
+        this.newPeak(depth, t)
         if (depth < T.standExit) this.finish(t, events)
         else if (this.peak - depth > T.riseFromPeak) {
           this.phase = 'ascending'
@@ -159,11 +162,18 @@ export class RepCounter {
         if (depth < T.standExit) this.finish(t, events)
         else if (depth - this.trough > T.redip) {
           this.phase = 'descending' // went back down: still the same rep
-          this.peak = Math.max(this.peak, depth)
+          this.newPeak(depth, t)
         }
         break
     }
     return events
+  }
+
+  private newPeak(depth: number, t: number) {
+    if (depth > this.peak) {
+      this.peak = depth
+      this.peakT = t
+    }
   }
 
   private finish(t: number, events: RepEvent[]) {
@@ -172,7 +182,7 @@ export class RepCounter {
     else if (t - this.repStart < T.minRepMs) events.push({ type: 'cancelled', reason: 'too-fast' })
     else {
       this.count += 1
-      events.push({ type: 'rep', startT: this.repStart, endT: t, peakDepth: this.peak, count: this.count })
+      events.push({ type: 'rep', startT: this.repStart, bottomT: this.peakT, endT: t, peakDepth: this.peak, count: this.count })
     }
     this.phase = 'standing'
     this.reachedBottom = false

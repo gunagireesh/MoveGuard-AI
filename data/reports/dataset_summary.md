@@ -1,6 +1,6 @@
 # Dataset summary (bodyweight squat subset)
 
-Generated 2026-12-09 21:55 by ml/scripts/05_quality_report.py from the actual files.
+Generated 2026-12-10 09:11 by ml/scripts/05_quality_report.py from the actual files.
 
 Source: A Multi-View Raw Video Dataset of Seven Fitness Exercises with Good/Bad Form Labels, Mendeley Data V3, doi:10.17632/kgbb3yn47p.3, CC BY 4.0.
 

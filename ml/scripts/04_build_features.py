@@ -88,7 +88,9 @@ def process_video(lmdf: pd.DataFrame, meta: dict) -> tuple[pd.DataFrame, list[di
         if ev['type'] != 'rep':
             other.append({'video_id': meta['video_id'], **ev})
             continue
-        seg = ff[(ff.timestamp_ms >= ev['start_ms']) & (ff.timestamp_ms <= ev['end_ms'])]
+        # Rep frames are [start, end): the end frame is already back to standing. Same as the app's
+        # RepAccumulator, which stops collecting before the frame that completes the rep (Phase 5 parity fix).
+        seg = ff[(ff.timestamp_ms >= ev['start_ms']) & (ff.timestamp_ms < ev['end_ms'])]
         segu = seg[seg.usable]
         base = starts_baseline.get(ev['start_ms'], {})
         def delta_max(col):

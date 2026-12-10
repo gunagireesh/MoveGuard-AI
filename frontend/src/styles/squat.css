@@ -157,3 +157,50 @@
   .summary__grid,
   .exercise-list { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Phase 5: session-level form model result */
+.form-model {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--navy-500);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.form-model--good {
+  border-left-color: var(--green);
+  background: var(--green-soft);
+}
+
+.form-model--bad {
+  border-left-color: var(--amber);
+  background: var(--amber-soft);
+}
+
+.form-model__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.form-model__version {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.form-model__result {
+  margin-bottom: 6px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.form-model__sub {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.form-model .metric__note {
+  margin-top: 6px;
+}

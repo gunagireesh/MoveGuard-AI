@@ -74,8 +74,16 @@ export interface RepRecord {
   index: number
   view: CameraView
   durationMs: number
+  /** Rep start to the deepest point, and deepest point back to standing (ms). */
+  descentMs: number
+  ascentMs: number
   /** Hip descent ratio at the deepest point (see repCounter). */
   peakDepth: number
+  /** Frames between rep start and end, and how many of them had complete, usable tracking. */
+  frames: number
+  usableFrames: number
+  /** Mean MediaPipe visibility of the key landmarks over the rep's frames, or null if none were detected. */
+  keyVisibilityMean: number | null
   front: FrontRepMetrics | null
   side: SideRepMetrics | null
   observations: Observation[]

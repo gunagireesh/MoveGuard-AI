@@ -16,6 +16,7 @@ import {
   type SideRepMetrics,
 } from './observations'
 import { suggestExercises, type Exercise } from './exerciseLibrary'
+import { predictSessionForm, type FormModelResult } from './formModel'
 
 /** The person must face the wrong way for this long before analysis pauses. */
 const WRONG_VIEW_MS = 1000
@@ -77,6 +78,8 @@ export interface SessionSummary {
   limitations: string[]
   suggestions: Exercise[]
   repRecords: RepRecord[]
+  /** Session-level form model result (Phase 5). Never a diagnosis. */
+  model: FormModelResult
 }
 
 class Signals {
@@ -113,6 +116,23 @@ interface Smoothed {
   toeY: number | null
 }
 
+/** Landmarks used for the visibility feature (same list as ml/scripts/squat_features.py KEY_LANDMARKS). */
+const KEY_LANDMARKS = [0, 11, 12, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]
+
+function keyVisibility(landmarks: NormalizedLandmark[] | undefined): number | null {
+  if (!landmarks || landmarks.length < 33) return null
+  let sum = 0
+  let n = 0
+  for (const i of KEY_LANDMARKS) {
+    const v = landmarks[i]?.visibility
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      sum += v
+      n += 1
+    }
+  }
+  return n > 0 ? sum / n : null
+}
+
 const minN = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : Math.min(a, b))
 const maxN = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : Math.max(a, b))
 
@@ -134,6 +154,10 @@ class RepAccumulator {
   private hipBelowKnee: number | null = null
   private heelLift: number | null = null
   private toeShift: number | null = null
+  private allFrames = 0
+  private usable = 0
+  private visSum = 0
+  private visFrames = 0
 
   constructor(startT: number, base: Baseline, side: Side | null) {
     this.startT = startT
@@ -169,7 +193,17 @@ class RepAccumulator {
     }
   }
 
-  finish(index: number, view: CameraView, endT: number, peakDepth: number): RepRecord {
+  /** Called for every frame from rep start up to (not including) the frame that completes the rep, usable or not. */
+  countFrame(usable: boolean, keyVisibility: number | null) {
+    this.allFrames += 1
+    if (usable) this.usable += 1
+    if (keyVisibility !== null) {
+      this.visSum += keyVisibility
+      this.visFrames += 1
+    }
+  }
+
+  finish(index: number, view: CameraView, endT: number, peakDepth: number, bottomT: number): RepRecord {
     let front: FrontRepMetrics | null = null
     let side: SideRepMetrics | null = null
     if (view === 'front') {
@@ -188,7 +222,20 @@ class RepAccumulator {
       }
     }
     const observations = front ? frontObservations(front) : side ? sideObservations(side) : []
-    return { index, view, durationMs: endT - this.startT, peakDepth, front, side, observations }
+    return {
+      index,
+      view,
+      durationMs: endT - this.startT,
+      descentMs: bottomT - this.startT,
+      ascentMs: endT - bottomT,
+      peakDepth,
+      frames: this.allFrames,
+      usableFrames: this.usable,
+      keyVisibilityMean: this.visFrames > 0 ? this.visSum / this.visFrames : null,
+      front,
+      side,
+      observations,
+    }
   }
 }
 
@@ -259,6 +306,7 @@ export class SquatAnalyzer {
     this.last = { m, s, quality }
 
     const events = this.counter.update(usable ? m.hipHeight : null, t)
+    const keyVis = keyVisibility(landmarks)
 
     if (usable && this.counter.phase === 'standing') {
       const b = this.baseSmoothers
@@ -277,7 +325,9 @@ export class SquatAnalyzer {
           this.view === 'side' ? this.nearSide : null,
         )
       } else if (ev.type === 'rep') {
-        if (this.acc) this.reps.push(this.acc.finish(ev.count, this.view, ev.endT, ev.peakDepth))
+        if (this.acc) {
+          this.reps.push(this.acc.finish(ev.count, this.view, ev.endT, ev.peakDepth, ev.bottomT))
+        }
         this.acc = null
       } else if (ev.type === 'shallow') {
         this.shallow += 1
@@ -288,6 +338,7 @@ export class SquatAnalyzer {
       }
     }
 
+    if (this.acc) this.acc.countFrame(usable, keyVis)
     if (this.acc && usable && this.counter.inRep) this.acc.add(s, sd?.side ?? null)
   }
 
@@ -380,6 +431,7 @@ export class SquatAnalyzer {
       limitations: this.limitations(trackedShare, heelMeasuredReps, reps.length),
       suggestions: reps.length > 0 ? suggestExercises(counts) : [],
       repRecords: [...reps],
+      model: predictSessionForm(reps, this.view),
     }
   }
 

@@ -4,7 +4,7 @@ Phone-camera squat movement screening for **Unscripted '26, Track 04: Catching I
 
 MoveGuard AI gives **movement observations for education only**. It is not a medical device and does not diagnose injuries or conditions.
 
-## Current status: Phase 3 (live squat analysis)
+## Current status: Phase 5 (own ML model), awaiting review
 
 What works now:
 
@@ -33,7 +33,12 @@ What works now:
   - **Session summary:** total reps, average angles, observed deviations, view used, measurement limitations and general exercises from a fixed library.
   - Formulas and thresholds: [docs/SQUAT_ANALYSIS.md](docs/SQUAT_ANALYSIS.md).
 
-Not built yet: the ML classifier, the backend, saved session history and feedback text (Adaption). The app shows empty states instead of fake results.
+- **Phase 4:** public dataset pipeline (`ml/`, `docs/PHASE4_DATASET.md`).
+- **Phase 5:** our own session-level squat form model (`training/`), trained on the public dataset and shown in the session summary as "Form model (experimental)".
+  It gives a verdict only for front-view sessions with at least 3 reps and good tracking; otherwise it says why not. No confidence percentage is shown.
+  Results and limits: [docs/MODEL_EVALUATION_REPORT.md](docs/MODEL_EVALUATION_REPORT.md), [docs/MODEL_LIMITATIONS.md](docs/MODEL_LIMITATIONS.md); how to retrain: [docs/MODEL_USAGE_GUIDE.md](docs/MODEL_USAGE_GUIDE.md).
+
+Not built yet: the backend, saved session history and feedback text (Adaption). The app shows empty states instead of fake results.
 
 ## Folder structure
 
@@ -242,5 +247,6 @@ npm run dev:phone
 - **Phase 1 (done):** project foundation and interface
 - **Phase 2 (done):** live camera and MediaPipe body tracking
 - **Phase 3 (done, awaiting real-camera review):** live squat analysis
-- **Phase 4 (this):** dataset preparation (Mendeley squat videos, landmarks, features, splits). See `ml/README.md` and `docs/PHASE4_DATASET.md`
-- **Later phases (need approval):** own Python classifier, FastAPI backend, feedback text (Adaption)
+- **Phase 4 (done):** dataset preparation (Mendeley squat videos, landmarks, features, splits). See `ml/README.md` and `docs/PHASE4_DATASET.md`
+- **Phase 5 (this, awaiting review):** own session-level squat form model. See `docs/ML_MODEL_DOCUMENTATION.md`
+- **Later phases (need approval):** feedback text (Adaption), FastAPI backend

@@ -1,0 +1,372 @@
+{
+  "generated_utc": "2026-12-10T03:41:44+00:00",
+  "videos_total": 150,
+  "videos_by_view": {
+    "diagonal": 50,
+    "front": 50,
+    "side": 50
+  },
+  "participants_total": 25,
+  "participant_ids_present_in_all_tables": true,
+  "participants_without_split": [],
+  "reps_total": 1666,
+  "reps_front_side_by_view_label": [
+    {
+      "view": "front",
+      "video_label": "bad",
+      "n": 256
+    },
+    {
+      "view": "front",
+      "video_label": "good",
+      "n": 299
+    },
+    {
+      "view": "side",
+      "video_label": "bad",
+      "n": 266
+    },
+    {
+      "view": "side",
+      "video_label": "good",
+      "n": 250
+    }
+  ],
+  "rep_labels_verified": 0,
+  "annotation_rows": 1071,
+  "annotation_rows_filled": 0,
+  "label_level": "video (dataset filename/folder)",
+  "participant_overlap_between_splits": false,
+  "exact_duplicate_groups": [
+    {
+      "sha256": "6916498b8020da78624da1d8a4973b112cf99d1032928a0f6e90c1ab3c89bc40",
+      "videos": [
+        "subject_015_squat_good_side",
+        "subject_026_squat_bad_side"
+      ],
+      "labels": [
+        "bad",
+        "good"
+      ],
+      "splits": [
+        "train"
+      ],
+      "participants": [
+        "subject_015",
+        "subject_026"
+      ],
+      "conflicting_labels": true,
+      "crosses_splits": false
+    },
+    {
+      "sha256": "7ddfce41ffdd67a7cd4a25fbb8ae62b88ba71bb0b4aaf6953a77c9137fc14648",
+      "videos": [
+        "subject_005_squat_bad_side",
+        "subject_006_squat_bad_side"
+      ],
+      "labels": [
+        "bad"
+      ],
+      "splits": [
+        "train",
+        "val"
+      ],
+      "participants": [
+        "subject_005",
+        "subject_006"
+      ],
+      "conflicting_labels": false,
+      "crosses_splits": true
+    },
+    {
+      "sha256": "82e84594527da403c454c906b8d1806b36665e7ac80f3f693ec1ecd5b02f188a",
+      "videos": [
+        "subject_003_squat_bad_diagonal",
+        "subject_003_squat_good_diagonal"
+      ],
+      "labels": [
+        "bad",
+        "good"
+      ],
+      "splits": [
+        "train"
+      ],
+      "participants": [
+        "subject_003"
+      ],
+      "conflicting_labels": true,
+      "crosses_splits": false
+    },
+    {
+      "sha256": "8d77c0590d9d2bb7ab81628460de1d1da410abc1b8168811181d8bcd61c4d65e",
+      "videos": [
+        "subject_023_squat_bad_side",
+        "subject_023_squat_good_side"
+      ],
+      "labels": [
+        "bad",
+        "good"
+      ],
+      "splits": [
+        "test"
+      ],
+      "participants": [
+        "subject_023"
+      ],
+      "conflicting_labels": true,
+      "crosses_splits": false
+    },
+    {
+      "sha256": "fd3e269778204f18c035aec90ba83bfad633b1202b88847b5784c1dc3d305570",
+      "videos": [
+        "subject_005_squat_good_side",
+        "subject_006_squat_good_side"
+      ],
+      "labels": [
+        "good"
+      ],
+      "splits": [
+        "train",
+        "val"
+      ],
+      "participants": [
+        "subject_005",
+        "subject_006"
+      ],
+      "conflicting_labels": false,
+      "crosses_splits": true
+    }
+  ],
+  "near_duplicate_pairs": [],
+  "rep_missing_share_by_view": {
+    "front": {
+      "near_side": 1.0,
+      "min_hip_angle_left": 1.0,
+      "min_hip_angle_right": 1.0,
+      "max_trunk_lean": 1.0,
+      "max_hip_below_knee": 1.0,
+      "heel_lift": 1.0,
+      "toe_shift": 1.0
+    },
+    "side": {
+      "min_knee_angle_left": 0.107,
+      "min_knee_angle_right": 0.89,
+      "min_hip_angle_left": 0.107,
+      "min_hip_angle_right": 0.89,
+      "max_knee_inward_left": 1.0,
+      "max_knee_inward_right": 1.0,
+      "knee_inward_lr_diff": 1.0,
+      "knee_angle_lr_diff": 0.996,
+      "max_hip_tilt_change": 1.0,
+      "heel_lift": 0.101,
+      "toe_shift": 0.101
+    }
+  },
+  "sessions_front_side": 100,
+  "sessions_included": 71,
+  "sessions_excluded": [
+    {
+      "video_id": "subject_001_squat_bad_side",
+      "split": "train",
+      "label": "bad",
+      "exclusion_reason": "fewer than 3 counted reps (0)"
+    },
+    {
+      "video_id": "subject_001_squat_good_side",
+      "split": "train",
+      "label": "good",
+      "exclusion_reason": "fewer than 3 counted reps (0)"
+    },
+    {
+      "video_id": "subject_002_squat_bad_front",
+      "split": "train",
+      "label": "bad",
+      "exclusion_reason": "fewer than 3 counted reps (0)"
+    },
+    {
+      "video_id": "subject_002_squat_bad_side",
+      "split": "train",
+      "label": "bad",
+      "exclusion_reason": "fewer than 3 counted reps (0)"
+    },
+    {
+      "video_id": "subject_003_squat_good_side",
+      "split": "train",
+      "label": "good",
+      "exclusion_reason": "tracking below 80% of rep frames (68%)"
+    },
+    {
+      "video_id": "subject_005_squat_bad_front",
+      "split": "val",
+      "label": "bad",
+      "exclusion_reason": "fewer than 3 counted reps (0)"
+    },
+    {
+      "video_id": "subject_005_squat_bad_side",
+      "split": "val",
+      "label": "bad",
+      "exclusion_reason": "duplicate file (byte-identical to another video)"
+    },
+    {
+      "video_id": "subject_005_squat_good_front",
+      "split": "val",
+      "label": "good",
+      "exclusion_reason": "fewer than 3 counted reps (1)"
+    },
+    {
+      "video_id": "subject_005_squat_good_side",
+      "split": "val",
+      "label": "good",
+      "exclusion_reason": "duplicate file (byte-identical to another video)"
+    },
+    {
+      "video_id": "subject_006_squat_bad_side",
+      "split": "train",
+      "label": "bad",
+      "exclusion_reason": "duplicate file (byte-identical to another video)"
+    },
+    {
+      "video_id": "subject_006_squat_good_side",
+      "split": "train",
+      "label": "good",
+      "exclusion_reason": "duplicate file (byte-identical to another video)"
+    },
+    {
+      "video_id": "subject_007_squat_bad_front",
+      "split": "train",
+      "label": "bad",
+      "exclusion_reason": "tracking below 80% of rep frames (63%)"
+    },
+    {
+      "video_id": "subject_007_squat_bad_side",
+      "split": "train",
+      "label": "bad",
+      "exclusion_reason": "tracking below 80% of rep frames (62%)"
+    },
+    {
+      "video_id": "subject_007_squat_good_front",
+      "split": "train",
+      "label": "good",
+      "exclusion_reason": "tracking below 80% of rep frames (74%)"
+    },
+    {
+      "video_id": "subject_007_squat_good_side",
+      "split": "train",
+      "label": "good",
+      "exclusion_reason": "tracking below 80% of rep frames (72%)"
+    },
+    {
+      "video_id": "subject_010_squat_bad_front",
+      "split": "train",
+      "label": "bad",
+      "exclusion_reason": "tracking below 80% of rep frames (64%)"
+    },
+    {
+      "video_id": "subject_012_squat_good_side",
+      "split": "train",
+      "label": "good",
+      "exclusion_reason": "fewer than 3 counted reps (2)"
+    },
+    {
+      "video_id": "subject_015_squat_bad_front",
+      "split": "train",
+      "label": "bad",
+      "exclusion_reason": "fewer than 3 counted reps (2)"
+    },
+    {
+      "video_id": "subject_015_squat_good_side",
+      "split": "train",
+      "label": "good",
+      "exclusion_reason": "duplicate file (byte-identical to another video)"
+    },
+    {
+      "video_id": "subject_018_squat_bad_front",
+      "split": "train",
+      "label": "bad",
+      "exclusion_reason": "tracking below 80% of rep frames (79%)"
+    },
+    {
+      "video_id": "subject_019_squat_good_front",
+      "split": "test",
+      "label": "good",
+      "exclusion_reason": "fewer than 3 counted reps (1)"
+    },
+    {
+      "video_id": "subject_021_squat_good_side",
+      "split": "val",
+      "label": "good",
+      "exclusion_reason": "fewer than 3 counted reps (0)"
+    },
+    {
+      "video_id": "subject_022_squat_bad_front",
+      "split": "train",
+      "label": "bad",
+      "exclusion_reason": "fewer than 3 counted reps (1)"
+    },
+    {
+      "video_id": "subject_023_squat_bad_side",
+      "split": "test",
+      "label": "bad",
+      "exclusion_reason": "duplicate file (byte-identical to another video)"
+    },
+    {
+      "video_id": "subject_023_squat_good_side",
+      "split": "test",
+      "label": "good",
+      "exclusion_reason": "duplicate file (byte-identical to another video)"
+    },
+    {
+      "video_id": "subject_024_squat_bad_front",
+      "split": "train",
+      "label": "bad",
+      "exclusion_reason": "tracking below 80% of rep frames (74%)"
+    },
+    {
+      "video_id": "subject_024_squat_bad_side",
+      "split": "train",
+      "label": "bad",
+      "exclusion_reason": "tracking below 80% of rep frames (74%)"
+    },
+    {
+      "video_id": "subject_026_squat_bad_side",
+      "split": "train",
+      "label": "bad",
+      "exclusion_reason": "duplicate file (byte-identical to another video)"
+    },
+    {
+      "video_id": "subject_026_squat_good_side",
+      "split": "train",
+      "label": "good",
+      "exclusion_reason": "fewer than 3 counted reps (2)"
+    }
+  ],
+  "included_counts_by_split": {
+    "test": {
+      "sessions": 13,
+      "participants": 4,
+      "good": 6,
+      "bad": 7,
+      "front": 7,
+      "side": 6
+    },
+    "train": {
+      "sessions": 47,
+      "participants": 16,
+      "good": 26,
+      "bad": 21,
+      "front": 26,
+      "side": 21
+    },
+    "val": {
+      "sessions": 11,
+      "participants": 3,
+      "good": 5,
+      "bad": 6,
+      "front": 6,
+      "side": 5
+    }
+  },
+  "included_feature_missing_counts": {
+    "side_heel_lift_median": "2 of 32 side sessions"
+  }
+}

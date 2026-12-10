@@ -1,0 +1,213 @@
+{
+  "schema": "moveguard.squat-form-model/1",
+  "name": "moveguard-squat-form",
+  "version": "0.1.0",
+  "trained_utc": "2026-12-10T03:42:13+00:00",
+  "type": "logistic_regression",
+  "target": "session-level squat form (good/bad), front or side view",
+  "classes": [
+    "good",
+    "bad"
+  ],
+  "positive_class": "bad",
+  "feature_names": [
+    "view_side",
+    "peak_depth_median",
+    "rep_duration_s_median",
+    "descent_s_median",
+    "ascent_s_median",
+    "visibility_mean",
+    "front_knee_angle_median",
+    "front_knee_angle_lr_diff_median",
+    "front_knee_inward_max_median",
+    "front_knee_inward_lr_diff_median",
+    "front_hip_tilt_abs_median",
+    "side_knee_angle_median",
+    "side_hip_angle_median",
+    "side_trunk_lean_median",
+    "side_hip_below_knee_median",
+    "side_heel_lift_median"
+  ],
+  "feature_views": {
+    "view_side": "all",
+    "peak_depth_median": "all",
+    "rep_duration_s_median": "all",
+    "descent_s_median": "all",
+    "ascent_s_median": "all",
+    "visibility_mean": "all",
+    "front_knee_angle_median": "front",
+    "front_knee_angle_lr_diff_median": "front",
+    "front_knee_inward_max_median": "front",
+    "front_knee_inward_lr_diff_median": "front",
+    "front_hip_tilt_abs_median": "front",
+    "side_knee_angle_median": "side",
+    "side_hip_angle_median": "side",
+    "side_trunk_lean_median": "side",
+    "side_hip_below_knee_median": "side",
+    "side_heel_lift_median": "side"
+  },
+  "feature_descriptions": {
+    "view_side": "1 for side view, 0 for front view",
+    "peak_depth_median": "median hip descent ratio at the deepest point",
+    "rep_duration_s_median": "median rep duration (s)",
+    "descent_s_median": "median time from rep start to deepest point (s)",
+    "ascent_s_median": "median time from deepest point to standing (s)",
+    "visibility_mean": "mean MediaPipe visibility of the key landmarks during reps",
+    "front_knee_angle_median": "median of the mean of left/right smallest front-plane knee angles (deg)",
+    "front_knee_angle_lr_diff_median": "median left/right difference of smallest front-plane knee angles (deg)",
+    "front_knee_inward_max_median": "median of the larger left/right knee-inward movement vs standing (hip widths; knee-to-ankle proxy)",
+    "front_knee_inward_lr_diff_median": "median left/right difference in knee-inward movement (hip widths)",
+    "front_hip_tilt_abs_median": "median absolute hip tilt change vs standing (share of leg length)",
+    "side_knee_angle_median": "median smallest knee flexion angle, near side (deg)",
+    "side_hip_angle_median": "median smallest hip angle, near side (deg)",
+    "side_trunk_lean_median": "median largest trunk lean from vertical (deg)",
+    "side_hip_below_knee_median": "median of (hip y - knee y) / leg length at the deepest point (>= 0: hip at or below knee)",
+    "side_heel_lift_median": "median heel rise vs standing (leg lengths); missing when heels were not reliably visible"
+  },
+  "impute_mean": [
+    0.4482758620689655,
+    0.4365006933229964,
+    1.2316637931034482,
+    0.562646551724138,
+    0.665491379310345,
+    0.8746308207583543,
+    118.63359675151504,
+    6.873028523678287,
+    -0.020408312662365258,
+    0.07926301092075065,
+    0.024861766802922687,
+    83.10364215804773,
+    79.20073944807109,
+    34.33542119466599,
+    -0.1750244382891409,
+    0.04260402544141851
+  ],
+  "scale_mean": [
+    0.4482758620689655,
+    0.4365006933229964,
+    1.2316637931034482,
+    0.562646551724138,
+    0.665491379310345,
+    0.8746308207583543,
+    118.63359675151511,
+    6.873028523678288,
+    -0.020408312662365268,
+    0.07926301092075064,
+    0.024861766802922704,
+    83.10364215804776,
+    79.20073944807113,
+    34.33542119466598,
+    -0.17502443828914077,
+    0.04260402544141854
+  ],
+  "scale_std": [
+    0.49731741730537765,
+    0.10908671531526092,
+    0.2590555190782908,
+    0.15151297340095676,
+    0.15246595129731116,
+    0.0824643148723191,
+    14.750468124387456,
+    3.530361393776141,
+    0.07085603857627856,
+    0.04870686961912341,
+    0.00573730263855449,
+    11.663587005237277,
+    15.324403006474864,
+    8.211691972494709,
+    0.07720339744146111,
+    0.0328930715213135
+  ],
+  "coef": [
+    0.23014359175311416,
+    -0.20875305950142775,
+    -0.5227812791825869,
+    -0.357963220211676,
+    0.24408000396403307,
+    -0.1333048444105343,
+    0.5162004821324928,
+    0.4899172464155039,
+    -0.14918092804633604,
+    -0.18291389527412433,
+    -0.33987225267035903,
+    -0.3360736641424913,
+    0.1838021878707374,
+    0.03512722702014502,
+    -0.44585475337028585,
+    0.46686901140001313
+  ],
+  "intercept": -0.021045270270239044,
+  "decision": {
+    "threshold": 0.5,
+    "uncertain_band": [
+      0.35,
+      0.65
+    ],
+    "out_of_range_z": 4.0,
+    "min_reps": 3,
+    "min_usable_share": 0.8,
+    "supported_views": [
+      "front",
+      "side"
+    ],
+    "reliable_views": [
+      "front"
+    ]
+  },
+  "evaluation": {
+    "training_counts": {
+      "train": {
+        "sessions": 47,
+        "participants": 16,
+        "good": 26,
+        "bad": 21,
+        "front": 26,
+        "side": 21
+      },
+      "val": {
+        "sessions": 11,
+        "participants": 3,
+        "good": 5,
+        "bad": 6,
+        "front": 6,
+        "side": 5
+      },
+      "test": {
+        "sessions": 13,
+        "participants": 4,
+        "good": 6,
+        "bad": 7,
+        "front": 7,
+        "side": 6
+      }
+    },
+    "grouped_cv_macro_f1": {
+      "macro_f1_mean": 0.6874601044161306,
+      "macro_f1_sd": 0.02569713794970408,
+      "repeats": 10,
+      "folds": 5
+    },
+    "out_of_fold_by_view_macro_f1": {
+      "front": 0.7702564102564102,
+      "side": 0.5606758832565284
+    },
+    "test": {
+      "n": 13,
+      "accuracy": 0.6153846153846154,
+      "macro_f1": 0.606060606060606,
+      "false_positive_rate": 0.5,
+      "false_negative_rate": 0.2857142857142857
+    }
+  },
+  "sklearn_version": "1.9.1",
+  "export_checks": {
+    "json_vs_sklearn_max_abs_diff": 0.0,
+    "checked_rows": 71,
+    "onnx": {
+      "ok": true,
+      "path": "models\\production\\squat_form_model.onnx",
+      "max_abs_diff_vs_sklearn": 1.2759778311721703e-07,
+      "checked_rows": 71
+    }
+  }
+}
