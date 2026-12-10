@@ -64,7 +64,7 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
   only after both finish (it is in git history at 63e8dc9). Full 1,197-item pass waits for the owner's review of calibration results.
 - **Integrity audit (2026-12-10), `docs/CALIBRATION_AUDIT.md`:** annotators use ONLY the workspaces in `..\moveguard-calibration\`
   (`annotation.calibration_workspaces create|verify|collect`): no .git, no key, neutral names (original video IDs contain good/bad).
-  Key + alias map in `..moveguard-adjudicator-only`. Form: movement status first, form/faults only for complete reps. Phase 5 "16 train
+  Key + alias map in `..\moveguard-adjudicator-only\`. Form: movement status first, form/faults only for complete reps. Phase 5 "16 train
   participants" = participants with an included session (manifest has 17; subject_007 failed tracking). Never rewrite git history.
 - **Final cleanup (2026-12-10):** adjudicator area moved to `..\moveguard-adjudicator-only\` (separate tree; originals + previous build kept there);
   workspace list renamed `data/clips.csv`; verify = allowlist + MP4 box scan + identical-content check. Calibration NOT started: waiting for owner's go.
