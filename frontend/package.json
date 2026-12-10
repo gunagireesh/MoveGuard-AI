@@ -1,0 +1,40 @@
+{
+  "name": "moveguard-ai",
+  "private": true,
+  "version": "0.3.0",
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/copy-mediapipe-wasm.mjs",
+    "dev": "vite",
+    "dev:phone": "node scripts/copy-mediapipe-wasm.mjs && vite --mode phone",
+    "prebuild": "node scripts/copy-mediapipe-wasm.mjs",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "download:model": "node scripts/download-pose-model.mjs",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "@mediapipe/tasks-vision": "^1.3.0",
+    "lucide-react": "^1.89.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "oxlint": "^1.94.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "description": "MoveGuard AI web app (React + Vite + TypeScript)",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "kgbb3yn47p",
+  "version": 3,
+  "doi": "10.17632/kgbb3yn47p.3",
+  "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "page": "https://data.mendeley.com/datasets/kgbb3yn47p/3",
+  "archive_name": "Dataset Exercise-wise.zip",
+  "archive_url": "https://data.mendeley.com/public-files/datasets/kgbb3yn47p/files/a31fa913-6f29-4c31-b1a6-414a718eebf4/file_downloaded",
+  "archive_size": 3113452092,
+  "archive_sha256_published": "6d927246dbd2ed8a314b41201c94ebdcbd1b4abec0851d1ca39f82afda8a5eed",
+  "readme_url": "https://data.mendeley.com/public-files/datasets/kgbb3yn47p/files/3f440066-de1c-4cf7-aed8-6d76c4ea178e/file_downloaded",
+  "citation": "A Multi-View Raw Video Dataset of Seven Fitness Exercises with Good/Bad Form Labels. Mendeley Data, V3. doi:10.17632/kgbb3yn47p.3",
+  "changes_made": "Only bodyweight squat videos were taken; videos are unmodified copies. Landmarks and features are derived data."
+}

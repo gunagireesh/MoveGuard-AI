@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.env
+.DS_Store
+
+# Phase 4: large dataset files and local backups are never committed
+data/raw/
+data/extracted/
+data/processed/
+backups/
+*.part

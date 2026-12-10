@@ -1,0 +1,37 @@
+/* Design tokens: change colours and spacing here only. */
+:root {
+  --navy-950: #070d1a;
+  --navy-900: #0b1426;
+  --navy-800: #13203a;
+  --navy-700: #1c2d4f;
+  --navy-500: #4a5a7a;
+
+  --surface: #ffffff;
+  --surface-muted: #f3f5f9;
+  --border: #e3e7ef;
+  --text: #0f172a;
+  --text-muted: #5b6579;
+  --text-on-dark: #f5f7fb;
+  --text-on-dark-muted: #9aa6bf;
+
+  --orange: #ff6a2b;
+  --orange-600: #e8551a;
+  --orange-soft: #fff1ea;
+  --blue: #2f7df6;
+  --blue-soft: #eaf2ff;
+  --green: #12a150;
+  --green-soft: #e7f7ee;
+  --amber: #c47a00;
+  --amber-soft: #fff5e0;
+  --red: #d93636;
+  --red-soft: #fdecec;
+
+  --font: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --radius-sm: 8px;
+  --radius: 14px;
+  --radius-lg: 20px;
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.06);
+
+  --sidebar-width: 248px;
+  --bottom-nav-height: 64px;
+}
