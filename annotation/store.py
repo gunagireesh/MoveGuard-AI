@@ -23,6 +23,10 @@ class ValidationError(ValueError):
     pass
 
 
+class LockedError(ValidationError):
+    """A saved label that may not be changed (blind calibration: originals are kept as first saved)."""
+
+
 def load_queue(path: Path = QUEUE_CSV) -> pd.DataFrame:
     q = pd.read_csv(path, dtype={'counter_rep_index': 'Int64'})
     return q
@@ -105,12 +109,15 @@ def annotator_records(annotator_id: str, labels_dir: Path = LABELS_DIR) -> dict[
     return read_file(_path(labels_dir, f'{check_annotator(annotator_id)}.json')).get('records', {})
 
 
-def save_record(annotator_id: str, rec: dict, queue_row: dict | None, labels_dir: Path = LABELS_DIR) -> dict:
+def save_record(annotator_id: str, rec: dict, queue_row: dict | None, labels_dir: Path = LABELS_DIR,
+                lock_existing: bool = False) -> dict:
     check_annotator(annotator_id)
     clean = validate(rec, queue_row)
     p = _path(labels_dir, f'{annotator_id}.json')
     data = read_file(p)
     old = data.get('records', {}).get(clean['rep_uid'])
+    if old and lock_existing:
+        raise LockedError('this label is already saved and locked (calibration keeps the original independent label)')
     clean['annotator_id'] = annotator_id
     clean['created_utc'] = old['created_utc'] if old else now_utc()
     clean['updated_utc'] = now_utc()

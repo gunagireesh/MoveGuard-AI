@@ -23,7 +23,7 @@ from urllib.parse import parse_qs, urlparse
 from .config import (BOUNDARY_LABELS, CLIP_PADDING_MS, DETECTION_TYPES, FAULT_LABELS, FORM_LABELS, HARD_TO_SEE,
                      LABELS_DIR, NO_FAULT, NO_LABEL_BOUNDARIES, PROJECT_ROOT, QUEUE_CSV, STATIC)
 from .export import DISAGREEMENT, consolidate
-from .store import (ValidationError, adjudications, all_annotators, annotator_records, check_annotator, load_queue,
+from .store import (LockedError, ValidationError, adjudications, all_annotators, annotator_records, check_annotator, load_queue,
                     save_adjudication, save_record)
 
 HIDDEN_COLUMNS = ('dataset_video_label', 'video_path')
@@ -31,7 +31,10 @@ WRITE_LOCK = Lock()
 
 
 class App:
-    def __init__(self, queue_csv: Path, labels_dir: Path):
+    def __init__(self, queue_csv: Path, labels_dir: Path, calibration_annotator: str | None = None):
+        # Blind calibration: one fixed annotator per server, no view of anyone else's work, saved labels locked.
+        self.blind = calibration_annotator is not None
+        self.annotator = check_annotator(calibration_annotator) if self.blind else None
         self.labels_dir = labels_dir
         self.queue = load_queue(queue_csv)
         self.rows = {r['rep_uid']: r for r in self.queue.to_dict('records')}
@@ -39,7 +42,7 @@ class App:
 
     def public_queue(self, annotator: str | None) -> list[dict]:
         others = {}
-        if annotator:
+        if annotator and not self.blind:
             for a, recs in all_annotators(self.labels_dir).items():
                 if a != annotator:
                     for uid in recs:
@@ -144,16 +147,23 @@ def make_handler(app: App):
                     return self._json({'form_labels': FORM_LABELS, 'fault_labels': FAULT_LABELS, 'no_fault': NO_FAULT,
                                        'no_label_boundaries': list(NO_LABEL_BOUNDARIES),
                                        'boundary_labels': BOUNDARY_LABELS, 'detection_types': DETECTION_TYPES,
-                                       'hard_to_see': HARD_TO_SEE, 'clip_padding_ms': CLIP_PADDING_MS})
+                                       'hard_to_see': HARD_TO_SEE, 'clip_padding_ms': CLIP_PADDING_MS,
+                                       'blind_calibration': app.blind, 'fixed_annotator': app.annotator})
                 if u.path == '/api/queue':
                     ann = qs.get('annotator', [None])[0]
                     if ann:
                         check_annotator(ann)
+                    if app.blind and ann != app.annotator:
+                        return self._json({'error': 'this calibration session is for ' + app.annotator}, HTTPStatus.FORBIDDEN)
                     return self._json(app.public_queue(ann))
                 if u.path == '/api/annotations':
                     ann = qs.get('annotator', [''])[0]
+                    if app.blind and ann != app.annotator:
+                        return self._json({'error': 'this calibration session is for ' + app.annotator}, HTTPStatus.FORBIDDEN)
                     return self._json(annotator_records(ann, app.labels_dir))
                 if u.path == '/api/disagreements':
+                    if app.blind:
+                        return self._json({'error': 'not available during blind calibration'}, HTTPStatus.FORBIDDEN)
                     return self._json(app.disagreements())
                 return self.send_error(HTTPStatus.NOT_FOUND)
             except ValidationError as e:
@@ -170,10 +180,16 @@ def make_handler(app: App):
                 row = app.rows.get(rec.get('rep_uid'))
                 with WRITE_LOCK:
                     if u.path == '/api/annotations':
-                        return self._json(save_record(body.get('annotator_id', ''), rec, row, app.labels_dir))
+                        if app.blind and body.get('annotator_id') != app.annotator:
+                            return self._json({'error': 'this calibration session is for ' + app.annotator}, HTTPStatus.FORBIDDEN)
+                        return self._json(save_record(body.get('annotator_id', ''), rec, row, app.labels_dir, lock_existing=app.blind))
                     if u.path == '/api/adjudicate':
+                        if app.blind:
+                            return self._json({'error': 'not available during blind calibration'}, HTTPStatus.FORBIDDEN)
                         return self._json(save_adjudication(body.get('adjudicator_id', ''), rec, row, app.labels_dir))
                 return self.send_error(HTTPStatus.NOT_FOUND)
+            except LockedError as e:
+                return self._json({'error': str(e)}, HTTPStatus.CONFLICT)
             except ValidationError as e:
                 return self._json({'error': str(e)}, HTTPStatus.BAD_REQUEST)
             except json.JSONDecodeError:
@@ -187,16 +203,23 @@ def main(argv: list[str]) -> int:
     ap.add_argument('--port', type=int, default=8765)
     ap.add_argument('--labels-dir', type=Path, default=LABELS_DIR, help='where label files are saved (default: data/annotations/labels)')
     ap.add_argument('--queue', type=Path, default=QUEUE_CSV)
+    ap.add_argument('--calibration-annotator', metavar='ID',
+                    help='blind calibration session for this one annotator: no other labels, no adjudication, saved labels locked')
     a = ap.parse_args(argv)
     if not a.queue.exists():
         print('No queue yet. Run: ml\\.venv\\Scripts\\python -m annotation.build_queue')
         return 1
-    app = App(a.queue, a.labels_dir)
+    try:
+        app = App(a.queue, a.labels_dir, a.calibration_annotator)
+    except ValidationError as e:
+        print(e)
+        return 1
     missing = [v for v, p in app.videos.items() if not p.exists()]
     if missing:
         print(f'WARNING: {len(missing)} of {len(app.videos)} videos are missing locally (e.g. {missing[0]}).')
     srv = ThreadingHTTPServer(('127.0.0.1', a.port), make_handler(app))
-    print(f'Annotation tool: http://127.0.0.1:{a.port}  ({len(app.rows)} items, labels in {a.labels_dir})  Ctrl+C to stop')
+    mode = f'BLIND CALIBRATION for {app.annotator}, ' if app.blind else ''
+    print(f'Annotation tool: http://127.0.0.1:{a.port}  ({mode}{len(app.rows)} items, labels in {a.labels_dir})  Ctrl+C to stop')
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

@@ -86,13 +86,27 @@ These are made up to show how to apply the rules. They are **not** labels of rea
 
 ## Calibration (before the main pass)
 
-Both annotators first label the same **calibration batch** of 36 movements (`calibration/calibration_queue.csv`), each on their own and without talking about it. The batch has front and side views, ordinary reps, borderline and clear cases for every fault, and shallow and cancelled candidates. It uses train participants only. Run the tool on it with:
+Both annotators label the same **calibration batch** of 36 movements on their own, without talking about it. The batch has front and side views, ordinary reps, borderline and clear cases for every fault, and shallow and cancelled candidates. It uses train participants only.
+
+Each annotator starts **their own blind session** with their own ID. Annotator 1:
 
 ```
-ml\.venv\Scripts\python -m annotation.server --queue data/annotations/calibration/calibration_queue.csv --labels-dir data/annotations/calibration/labels --port 8766
+ml\.venv\Scripts\python -m annotation.server --queue data/annotations/calibration/calibration_queue.csv --labels-dir data/annotations/calibration/labels --calibration-annotator A1 --port 8766
 ```
 
-Use *Mode → Label (first pass)* with your own ID; you only ever see your own labels. Then export (`annotation.export` with the same `--queue`/`--labels-dir` and `--out-dir data/annotations/calibration/export`), go through `disagreements.csv` together, and change this guide wherever a rule was unclear. `calibration_key.csv` says why each item was picked; open it only **after** both of you have finished. When you agree on the guide, freeze it with `annotation.schema --agreed`. Calibration labels stay in `calibration/labels/` and are not training data.
+Annotator 2 runs the same command with `--calibration-annotator A2 --port 8767`, and opens http://127.0.0.1:8767. In a blind session:
+- the ID is fixed, and the page refuses any other ID;
+- you see only your own labels: other labels, which items others have done, and the disagreement view are all switched off;
+- **every label is locked once saved**, so the original independent label is kept as it was. Check before you press Save. If you made a mistake, say so in the calibration discussion;
+- labels are saved as `calibration/labels/A1.json` and `A2.json`. Do not open each other's files.
+
+Why each item was picked (the "key", including the dataset's good/bad label) is not in the folder. It is written only by the agreement report, and only once both annotators have labelled all 36 items:
+
+```
+ml\.venv\Scripts\python -m annotation.calibration_report --annotators A1,A2
+```
+
+This writes `calibration/export/CALIBRATION_AGREEMENT_REPORT.md`, with Cohen's kappa for form, per-fault agreement and the disagreement list. Go through the disagreements together, and change this guide wherever a rule was unclear. When you agree on the guide, freeze it with `annotation.schema --agreed`. Calibration labels are not training data. Do not start the main pass until the calibration results have been reviewed.
 
 For extra practice, `calibration_examples.csv` lists train-split reps where the app's measurement was at either end of its range for each fault. The measurement can be wrong (2D camera, landmark errors), so watch the clip and decide for yourself.
 Practise on these before labelling, and discuss them with the second annotator.

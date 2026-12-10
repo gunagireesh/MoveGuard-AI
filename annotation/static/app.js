@@ -24,6 +24,11 @@ async function init() {
   buildForm()
   $('annotator').value = localStorage.getItem('mg-annotator') || ''
   $('mode').value = localStorage.getItem('mg-mode') || 'label'
+  if (S.cfg.blind_calibration) {   // one annotator per session, first pass only, saved labels locked
+    $('annotator').value = S.cfg.fixed_annotator; $('annotator').readOnly = true
+    $('mode').value = 'label'; $('mode').disabled = true
+    $('calBanner').hidden = false
+  }
   for (const id of ['fView', 'fState', 'fDetection']) $(id).addEventListener('change', () => { renderList(); blurControls() })
   $('annotator').addEventListener('change', reload)
   $('mode').addEventListener('change', () => { localStorage.setItem('mg-mode', mode()); reload() })
@@ -42,7 +47,7 @@ async function reload() {
     $('empty').hidden = false; $('item').hidden = true; $('panel').hidden = true; $('list').innerHTML = ''
     return
   }
-  localStorage.setItem('mg-annotator', a)
+  if (!S.cfg.blind_calibration) localStorage.setItem('mg-annotator', a)
   ;[S.queue, S.mine] = await Promise.all([api(`/api/queue?annotator=${encodeURIComponent(a)}`), api(`/api/annotations?annotator=${encodeURIComponent(a)}`)])
   S.disagreements = mode() === 'adjudicate' ? await api('/api/disagreements') : []
   $('resolution').hidden = mode() !== 'adjudicate'
@@ -121,9 +126,9 @@ function open(uid) {
   const seek = () => { video.currentTime = S.clip.start; drawTimeline() }
   if (video.readyState >= 1) seek(); else video.addEventListener('loadedmetadata', seek, { once: true })
   S.looping = false; video.pause()
+  $('msg').textContent = ''; $('msg').className = 'msg'
   loadForm(mode() === 'adjudicate' ? S.disagreements.find((d) => d.rep_uid === uid)?.adjudication : S.mine[uid])
   renderAdjudication(uid)
-  $('msg').textContent = ''; $('msg').className = 'msg'
 }
 
 function renderAdjudication(uid) {
@@ -183,6 +188,13 @@ function syncForm(e) {
     const none = e.target.value === S.cfg.no_fault
     for (const c of f.querySelectorAll('input[name=fault]')) if ((c.value === S.cfg.no_fault) !== none) c.checked = false
   }
+  // Reminder only (never ticks anything): the rep counter flagged this as shallow
+  const fs = [...f.querySelectorAll('input[name=fault]:checked')].map((c) => c.value)
+  $('shallowHint').hidden = !(S.cur.detection === 'shallow' && !notRep && boundary && !fs.includes('insufficient_depth'))
+  const locked = S.cfg.blind_calibration && !!S.mine[S.cur.rep_uid]
+  for (const el of f.elements) if (el.id !== 'skip') el.disabled = locked || (notRep && (el.closest('#formSet, #faultSet')))
+  if (!locked) { $('formSet').disabled = notRep; $('faultSet').disabled = notRep }
+  if (locked) { $('msg').textContent = 'Saved and locked (calibration keeps your original label).'; $('msg').className = 'msg ok' }
   drawTimeline()
 }
 

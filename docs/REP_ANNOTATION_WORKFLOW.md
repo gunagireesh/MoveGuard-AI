@@ -12,7 +12,7 @@ The Phase 5 session-level model stays in place as an experimental baseline (`mod
 | Storage and validation | `annotation/store.py` | One JSON file per annotator in `data/annotations/labels/`. Invalid combinations are refused, and files are written atomically. |
 | Export, agreement, report | `annotation/export.py` → `data/annotations/export/` | `rep_labels.csv` / `.json`, `disagreements.csv`, `agreement.json` (agreement and Cohen's kappa), and `ANNOTATION_REPORT.md` / `.json` |
 | Practice clips | `annotation/calibration_examples.py` → `data/annotations/calibration_examples.csv` | 30 train-split reps with extreme measurements, 6 per fault, for calibration. These are not labels. |
-| Calibration batch | `annotation/calibration_batch.py` → `data/annotations/calibration/` | 36 fixed train-split movements (front 16, side 20; 28 counted, 4 shallow, 4 cancelled; 31 videos, 17 participants). Every annotator labels all of them blind, in a separate labels folder. `calibration_key.csv` (why each was picked) is for the discussion afterwards. |
+| Calibration batch | `annotation/calibration_batch.py` → `data/annotations/calibration/` | 36 fixed train-split movements (front 16, side 20; 28 counted, 4 shallow, 4 cancelled; 31 videos, 17 participants). Every annotator labels all of them blind, in a separate labels folder. The selection key is written by `calibration_report` only after both annotators finish. |
 | Progress report | `annotation/progress.py` → `PROGRESS_REPORT.md`, `progress.json` | Completed, pending and uncertain items overall, by view, split and detector type, and per annotator |
 | Schema export | `annotation/schema.py` → `data/annotations/schema/` | Label schema JSON and a version-stamped copy of the guide. A draft now; `--agreed --agreed-by` after calibration. |
 | Guide | `data/annotations/REP_ANNOTATION_GUIDE.md` | Rules, definitions, examples, second review and resolution |
@@ -79,29 +79,27 @@ The live version of these numbers is always `data/annotations/export/ANNOTATION_
 
 ## 4b. Calibration stage (approved 2026-12-10)
 
-1. Each annotator runs the tool on the calibration batch and labels all 36 movements on their own (Mode: *Label (first pass)*):
+**Safeguards** (each one is covered by tests in `annotation/tests/test_annotation.py`):
 
-```powershell
-ml\.venv\Scripts\python -m annotation.server --queue data/annotations/calibration/calibration_queue.csv --labels-dir data/annotations/calibration/labels --port 8766
-```
+| Requirement | How it is enforced |
+|---|---|
+| Annotators cannot see each other's labels | Each annotator starts their own session with `--calibration-annotator <ID>`. The server refuses other IDs (403), switches off the disagreement and adjudication views, and does not say which items others have done. |
+| Key hidden until both finish | The batch file holds no key and no dataset label. `calibration_report` writes `calibration_key.csv` only when both annotators have labelled all 36 items. An earlier commit (63e8dc9) contained the key, so do not look in the git history. |
+| Originals cannot be overwritten | In a blind session a saved label is locked (409 on change). Each annotator has their own file. |
+| Movement status separate from form | Step 1 "Movement status" (complete / complete with adjusted start-end / incomplete / not a squat) is a separate field from Step 2 "Form quality". |
+| Complete shallow rep = insufficient depth | Guide rule. The tool shows a reminder for complete reps from shallow candidates without that fault (it never ticks anything). The report lists any such cases. |
+| Incomplete vs non-squat | Separate choices: `incomplete_rep` and `not_a_rep`. |
+| Uncertain allowed | `uncertain` form label, and no fault is ever required. |
+| Accurate progress | `annotation.progress` and the report's completion line, counted from the saved files only. |
 
-2. Export and check progress:
+**Steps**
 
-```powershell
-ml\.venv\Scripts\python -m annotation.export --queue data/annotations/calibration/calibration_queue.csv --labels-dir data/annotations/calibration/labels --out-dir data/annotations/calibration/export
-```
-```powershell
-ml\.venv\Scripts\python -m annotation.progress --queue data/annotations/calibration/calibration_queue.csv --labels-dir data/annotations/calibration/labels --out-dir data/annotations/calibration/export
-```
-
-3. Discuss `calibration/export/disagreements.csv` and `agreement.json` together; only then open `calibration_key.csv`. Update the guide where a rule was unclear.
-4. Freeze the agreed guide and schema:
-
-```powershell
-ml\.venv\Scripts\python -m annotation.schema --agreed --version 1.0 --agreed-by "<annotator IDs>"
-```
-
-5. Start the main pass. Progress at any time: `ml\.venv\Scripts\python -m annotation.progress`.
+1. Annotator 1: `ml\.venv\Scripts\python -m annotation.server --queue data/annotations/calibration/calibration_queue.csv --labels-dir data/annotations/calibration/labels --calibration-annotator A1 --port 8766`, then open http://127.0.0.1:8766.
+2. Annotator 2: the same with `--calibration-annotator A2 --port 8767` (http://127.0.0.1:8767). They can work at the same time or one after the other.
+3. Progress at any time: `ml\.venv\Scripts\python -m annotation.progress --queue data/annotations/calibration/calibration_queue.csv --labels-dir data/annotations/calibration/labels --out-dir data/annotations/calibration/export`
+4. When both have finished: `ml\.venv\Scripts\python -m annotation.calibration_report --annotators A1,A2`. This gives Cohen's kappa for form and movement status, per-fault agreement and kappa, the disagreement list and the shallow-rule check, and only then reveals the key.
+5. Review the results; update the guide; freeze it with `ml\.venv\Scripts\python -m annotation.schema --agreed --version 1.0 --agreed-by "A1,A2"`.
+6. The main 1,197-item pass starts only after the owner has reviewed the calibration results.
 
 ## 5. Remaining manual work
 

@@ -23,6 +23,7 @@
     <div id="progress" class="progress" aria-live="polite"></div>
     <a class="help" href="#" id="helpLink">Keys</a>
   </header>
+  <div id="calBanner" class="cal-banner" hidden>Blind calibration: you see only your own labels. Each label is locked once saved, so check it before you press Save.</div>
 
   <div class="layout">
     <aside class="side">
@@ -71,7 +72,7 @@
       <div id="adjudication" hidden></div>
       <form id="form" autocomplete="off">
         <fieldset>
-          <legend>1 · Clip</legend>
+          <legend>1 · Movement status</legend>
           <div id="boundary"></div>
           <div id="adjustRow" class="adjust" hidden>
             <button type="button" id="setStart">Start = now</button>
@@ -80,12 +81,13 @@
           </div>
         </fieldset>
         <fieldset id="formSet">
-          <legend>2 · Form</legend>
+          <legend>2 · Form quality</legend>
           <div id="formLabels"></div>
         </fieldset>
         <fieldset id="faultSet">
           <legend>3 · Observable faults <small>(tick all you can see; none if you cannot tell)</small></legend>
           <div id="faults"></div>
+          <p id="shallowHint" class="hint" hidden>The rep counter flagged this movement as shallow. If it is a complete repetition that is visibly too shallow, tick <b>Insufficient squat depth</b>.</p>
         </fieldset>
         <fieldset>
           <legend>Notes</legend>

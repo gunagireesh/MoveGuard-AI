@@ -22,17 +22,24 @@ Do not write clinical words such as "valgus collapse", "injury risk", "weak glut
   - *shallow*: it did not go deep enough to count;
   - *cancelled*: tracking was lost, or the movement was too fast or too slow.
 
-  Shallow and cancelled movements are included on purpose, because some of them are real squats with faults (for example shallow ones).
+  Shallow and cancelled movements are included on purpose: some are complete squats with faults (for example shallow ones), others are incomplete or no squat at all. Step 1 below separates them.
 - **Identity:** participant ID, video ID, camera view and movement number. These are stored with your label automatically.
 - **Hidden on purpose:** the dataset's own "good"/"bad" video label, other annotators' labels (except when resolving disagreements) and the app's measurements. They could bias you.
 
 ## Step 1: the clip
 
-| Choice | Use when |
-|---|---|
-| **Clip shows one complete repetition** | You see standing → down → up → standing, and the blue bar roughly covers it. |
-| **Start/end adjusted by the annotator** | It is one repetition, but the detected start or end is clearly off by more than a few frames. Step with `,` and `.` to the first frame of the descent, press *Start = now*; do the same for the last frame back at standing, press *End = now*. |
-| **Not a squat repetition** | No squat in the clip: walking, setting up, a half-movement, two reps merged, or the person is out of frame. Form and faults are then left empty. |
+| Choice | Use when | Labels |
+|---|---|---|
+| **Complete repetition, clip fits** | You see a full cycle, standing → down → up → standing, and the blue bar roughly covers it. **This includes shallow squats**: a full cycle that stays high is a complete repetition. | Form + faults (tick *Insufficient squat depth* if the depth is visibly too high) |
+| **Complete repetition, start/end adjusted** | As above, but the detected start or end is clearly off by more than a few frames. Step with `,` and `.` to the first frame of the descent, press *Start = now*; do the same for the last frame back at standing, press *End = now*. | Form + faults |
+| **Incomplete / interrupted squat** | The person starts a squat but does not finish the cycle: stops halfway and stands up again without reaching their bottom position on purpose, loses balance, or leaves the frame. Also two reps merged into one clip that cannot be separated. | None |
+| **Not a squat movement** | No squat is attempted: walking in, adjusting stance or clothing, setting up, looking at the camera, a small knee bend while waiting. | None |
+
+**Shallow vs incomplete vs not a squat.** Ask two questions:
+1. *Was a squat attempted?* If not, choose **Not a squat movement**.
+2. *Did they go down and come back up to standing in one continuous movement?* If yes, it is a **complete repetition**, however shallow, so label its form and faults. If not, choose **Incomplete / interrupted squat**.
+
+The movement type the app shows (*counted*, *shallow*, *cancelled*) is only the rep counter's guess. Many "shallow" items are complete shallow reps, and some "cancelled" items are complete reps that the tracker lost. Decide from the video.
 
 ## Step 2: form label (exactly one)
 
@@ -71,11 +78,39 @@ These are made up to show how to apply the rules. They are **not** labels of rea
 3. **Side view.** The person's feet are cut off by the bottom of the frame.
    → *Uncertain*. Note: "heels out of frame, cannot check heel lift".
 4. **A "shallow" candidate.** The person only bends slightly while adjusting their stance.
-   → *Not a squat repetition*.
+   → *Not a squat movement*.
+   **Another "shallow" candidate.** A full, controlled down-and-up cycle where the hips stop well above the knees (side view).
+   → *Complete repetition* · *Needs attention* · *Insufficient squat depth*.
+   **A "cancelled" candidate.** The person goes halfway down, stops, and stands up to reposition the feet.
+   → *Incomplete / interrupted squat*.
 5. **Front view.** A smooth, symmetric squat; knees stay over the feet.
    → *Good form* · *No observed fault*. Note: "depth not judged (front)" if relevant.
 
-For practice on real clips, `calibration_examples.csv` lists train-split reps where the app's measurement was at either end of its range for each fault. The measurement can be wrong (2D camera, landmark errors), so watch the clip and decide for yourself.
+## Calibration (before the main pass)
+
+Both annotators label the same **calibration batch** of 36 movements on their own, without talking about it. The batch has front and side views, ordinary reps, borderline and clear cases for every fault, and shallow and cancelled candidates. It uses train participants only.
+
+Each annotator starts **their own blind session** with their own ID. Annotator 1:
+
+```
+ml\.venv\Scripts\python -m annotation.server --queue data/annotations/calibration/calibration_queue.csv --labels-dir data/annotations/calibration/labels --calibration-annotator A1 --port 8766
+```
+
+Annotator 2 runs the same command with `--calibration-annotator A2 --port 8767`, and opens http://127.0.0.1:8767. In a blind session:
+- the ID is fixed, and the page refuses any other ID;
+- you see only your own labels: other labels, which items others have done, and the disagreement view are all switched off;
+- **every label is locked once saved**, so the original independent label is kept as it was. Check before you press Save. If you made a mistake, say so in the calibration discussion;
+- labels are saved as `calibration/labels/A1.json` and `A2.json`. Do not open each other's files.
+
+Why each item was picked (the "key", including the dataset's good/bad label) is not in the folder. It is written only by the agreement report, and only once both annotators have labelled all 36 items:
+
+```
+ml\.venv\Scripts\python -m annotation.calibration_report --annotators A1,A2
+```
+
+This writes `calibration/export/CALIBRATION_AGREEMENT_REPORT.md`, with Cohen's kappa for form, per-fault agreement and the disagreement list. Go through the disagreements together, and change this guide wherever a rule was unclear. When you agree on the guide, freeze it with `annotation.schema --agreed`. Calibration labels are not training data. Do not start the main pass until the calibration results have been reviewed.
+
+For extra practice, `calibration_examples.csv` lists train-split reps where the app's measurement was at either end of its range for each fault. The measurement can be wrong (2D camera, landmark errors), so watch the clip and decide for yourself.
 Practise on these before labelling, and discuss them with the second annotator.
 
 ## Second review and disagreements

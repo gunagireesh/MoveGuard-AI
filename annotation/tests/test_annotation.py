@@ -200,8 +200,9 @@ class CalibrationProgressSchemaTests(unittest.TestCase):
         self.assertEqual(set(b.detection), {'counted', 'shallow', 'cancelled'})
         self.assertLessEqual(b.video_id.value_counts().max(), 2)
         self.assertEqual(list(b.rep_uid), list(key.rep_uid))
+        self.assertNotIn('dataset_video_label', b.columns)   # only in the key, which is not written by the batch
         q = pd.read_csv(QUEUE_CSV).set_index('rep_uid')
-        for col in ('participant_id', 'video_id', 'start_ms', 'end_ms', 'video_path'):  # original references preserved
+        for col in ('participant_id', 'video_id', 'start_ms', 'end_ms', 'video_path', 'rep_number'):  # original references preserved
             self.assertTrue((q.loc[b.rep_uid, col].values == b[col].values).all(), col)
         b2, _ = build_cal()
         pd.testing.assert_frame_equal(b, b2)
@@ -270,3 +271,85 @@ class ServerTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class BlindCalibrationTests(unittest.TestCase):
+    """Blind calibration server: one annotator per session, others' work invisible, saved labels locked."""
+
+    def setUp(self):
+        from annotation.server import App, make_handler
+        self.tmp = Path(tempfile.mkdtemp())
+        self.queue_csv, self.q = make_queue(self.tmp)
+        self.labels = self.tmp / 'labels'
+        self.rows = {r['rep_uid']: r for r in self.q.to_dict('records')}
+        save_record('cal_b', rec('vidA_m01', 'needs_attention', ['knees_inward']), self.rows['vidA_m01'], self.labels)  # the other annotator
+        self.srv = ThreadingHTTPServer(('127.0.0.1', 0), make_handler(App(self.queue_csv, self.labels, 'cal_a')))
+        self.base = f'http://127.0.0.1:{self.srv.server_address[1]}'
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+
+    def call(self, path, body=None):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(self.base + path, data, {'Content-Type': 'application/json'})
+        try:
+            with urllib.request.urlopen(req) as r:  # noqa: S310 (local test server)
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read() or b'{}')
+
+    def test_blind(self):
+        self.assertEqual(self.call('/api/config')[1]['fixed_annotator'], 'cal_a')
+        self.assertEqual(self.call('/api/annotations?annotator=cal_b')[0], 403)       # cannot read the other annotator
+        self.assertEqual(self.call('/api/disagreements')[0], 403)
+        self.assertEqual(self.call('/api/queue?annotator=cal_b')[0], 403)
+        st, q = self.call('/api/queue?annotator=cal_a')
+        self.assertEqual(st, 200)
+        self.assertTrue(all(x['annotated_by_others'] == 0 for x in q))             # not even which items were done
+        self.assertEqual(self.call('/api/annotations', {'annotator_id': 'cal_b', 'record': rec('vidA_m02', 'uncertain')})[0], 403)
+        self.assertEqual(self.call('/api/adjudicate', {'adjudicator_id': 'cal_a', 'record': rec('vidA_m01', 'uncertain', resolution_note='x')})[0], 403)
+
+    def test_locked_originals(self):
+        self.assertEqual(self.call('/api/annotations', {'annotator_id': 'cal_a', 'record': rec('vidA_m01', 'good', ['no_observed_fault'])})[0], 200)
+        st, body = self.call('/api/annotations', {'annotator_id': 'cal_a', 'record': rec('vidA_m01', 'uncertain')})
+        self.assertEqual(st, 409)
+        self.assertEqual(all_annotators(self.labels)['cal_a']['vidA_m01']['form_label'], 'good')
+        self.assertEqual(all_annotators(self.labels)['cal_b']['vidA_m01']['form_label'], 'needs_attention')  # untouched
+
+
+class CalibrationReportTests(unittest.TestCase):
+    def test_report(self):
+        from annotation.calibration_report import markdown, report
+        tmp = Path(tempfile.mkdtemp())
+        queue_csv, q = make_queue(tmp)
+        rows = {r['rep_uid']: r for r in q.to_dict('records')}
+        labels = tmp / 'labels'
+        A = {'vidA_m01': rec('vidA_m01', 'needs_attention', ['knees_inward']),
+             'vidA_m02': rec('vidA_m02', 'good', ['no_observed_fault']),                      # shallow candidate, complete, no depth fault
+             'vidB_m01': rec('vidB_m01', 'good', ['no_observed_fault']),
+             'vidB_m02': {'rep_uid': 'vidB_m02', 'boundary': 'incomplete_rep', 'form_label': None, 'faults': []}}
+        B = {'vidA_m01': rec('vidA_m01', 'needs_attention', ['knees_inward', 'lr_asymmetry']),
+             'vidA_m02': rec('vidA_m02', 'needs_attention', ['insufficient_depth']),
+             'vidB_m01': rec('vidB_m01', 'good', ['no_observed_fault']),
+             'vidB_m02': {'rep_uid': 'vidB_m02', 'boundary': 'not_a_rep', 'form_label': None, 'faults': []}}
+        for uid in list(A)[:3]:
+            save_record('A1', A[uid], rows[uid], labels)
+            save_record('A2', B[uid], rows[uid], labels)
+        r, dis = report(queue_csv, labels, ('A1', 'A2'))
+        self.assertFalse(r['both_finished'])
+        self.assertIn('Not final', markdown(r, dis))
+        save_record('A1', A['vidB_m02'], rows['vidB_m02'], labels)
+        save_record('A2', B['vidB_m02'], rows['vidB_m02'], labels)
+        r, dis = report(queue_csv, labels, ('A1', 'A2'))
+        self.assertTrue(r['both_finished'])
+        self.assertEqual(r['movement_status']['agreement'], 0.75)
+        self.assertEqual(r['form']['items_both_complete'], 3)
+        self.assertAlmostEqual(r['form']['agreement'], 2 / 3, places=3)
+        self.assertIsNotNone(r['form']['cohen_kappa'])
+        self.assertEqual(r['faults']['knees_inward']['agreement'], 1.0)
+        self.assertEqual(r['faults']['lr_asymmetry']['ticked_by'], {'A1': 0, 'A2': 1})
+        self.assertEqual(r['shallow_rule_check'], [{'rep_uid': 'vidA_m02', 'annotator': 'A1'}])
+        self.assertEqual(sorted(dis.rep_uid), ['vidA_m01', 'vidA_m02', 'vidB_m02'])
+        self.assertIn('movement_status', dis.set_index('rep_uid').at['vidB_m02', 'differs_in'])

@@ -11,8 +11,9 @@ deterministic (seeded hash, no randomness at run time). It mixes front and side 
   - per fault, one movement with a low, a middle (borderline) and two with a high app measurement;
   - shallow and cancelled detector candidates (complete shallow rep vs incomplete / non-squat);
   - ordinary counted reps from both "good" and "bad" dataset videos.
-At most 2 movements per video. The selection reasons are written to calibration_key.csv for the
-calibration discussion only; the tool never shows them (nor the dataset label). The batch holds
+At most 2 movements per video. The selection reasons (the "key") are NOT written here: the key is
+produced only by annotation.calibration_report, and only once every annotator has labelled every
+item. The tool never shows it (nor the dataset label). The batch holds
 NO labels. Calibration labels live in calibration/labels/, apart from the main labels, and are
 not used for training.
 """
@@ -27,7 +28,8 @@ from .config import ANNOTATIONS, PROCESSED, QUEUE_CSV, SEED
 
 CAL_DIR = ANNOTATIONS / 'calibration'
 CAL_QUEUE = CAL_DIR / 'calibration_queue.csv'
-CAL_KEY = CAL_DIR / 'calibration_key.csv'
+CAL_EXPORT = CAL_DIR / 'export'
+CAL_KEY = CAL_EXPORT / 'calibration_key.csv'   # written by calibration_report after both submissions
 MAX_PER_VIDEO = 2
 
 MEASURES = [  # fault, view, measurement
@@ -86,7 +88,8 @@ def build() -> tuple[pd.DataFrame, pd.DataFrame]:
     key = batch[['rep_uid', 'participant_id', 'video_id', 'view', 'rep_number', 'detection', 'start_ms', 'end_ms']].copy()
     key['selection_reason'] = key.rep_uid.map(picked)
     key['dataset_video_label'] = batch.dataset_video_label
-    return batch.reset_index(drop=True), key.reset_index(drop=True)
+    # the dataset's good/bad video label stays out of the annotators' file (it is only in the key)
+    return batch.drop(columns=['dataset_video_label']).reset_index(drop=True), key.reset_index(drop=True)
 
 
 def main() -> int:
@@ -94,7 +97,6 @@ def main() -> int:
     CAL_DIR.mkdir(parents=True, exist_ok=True)
     (CAL_DIR / 'labels').mkdir(exist_ok=True)
     batch.to_csv(CAL_QUEUE, index=False)
-    key.to_csv(CAL_KEY, index=False)
     print(f'{len(batch)} movements, {batch.video_id.nunique()} videos, {batch.participant_id.nunique()} participants')
     print(batch.groupby(['view', 'detection']).size().to_string())
     return 0

@@ -59,6 +59,9 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
   separate labels dir, server on port 8766). New: `incomplete_rep` clip choice (vs `not_a_rep`; complete shallow rep = ok + insufficient_depth),
   `annotation.progress` (progress report), `annotation.schema` (draft schema now; `--agreed` only after the annotators agree).
   The owner's team labels by hand and shares the export; no auto-labelling, no training until they authorise it.
+- **Blind calibration safeguards (2026-12-10):** `annotation.server --calibration-annotator <ID>` (one ID per session, others' labels and
+  disagreements hidden, saved labels locked); key no longer in the folder, written by `annotation.calibration_report --annotators A1,A2`
+  only after both finish (it is in git history at 63e8dc9). Full 1,197-item pass waits for the owner's review of calibration results.
 
 ## Where things are
 
