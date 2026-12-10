@@ -55,6 +55,10 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
   `annotation/` (queue, local tool on http://127.0.0.1:8765, validation, export, agreement, calibration clips, tests).
   Guide `data/annotations/REP_ANNOTATION_GUIDE.md`; workflow, numbers and next-model split plan in `docs/REP_ANNOTATION_WORKFLOW.md`.
   No retraining until the owner approves the annotation results.
+- **Calibration stage approved (2026-12-10), prepared, not yet labelled.** Batch `data/annotations/calibration/` (36 train-split movements,
+  separate labels dir, server on port 8766). New: `incomplete_rep` clip choice (vs `not_a_rep`; complete shallow rep = ok + insufficient_depth),
+  `annotation.progress` (progress report), `annotation.schema` (draft schema now; `--agreed` only after the annotators agree).
+  The owner's team labels by hand and shares the export; no auto-labelling, no training until they authorise it.
 
 ## Where things are
 

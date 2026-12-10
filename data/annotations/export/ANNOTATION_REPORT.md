@@ -1,6 +1,6 @@
 # Rep-level annotation report
 
-Generated 2026-12-10T04:08:00+00:00 by `annotation/export.py` from the label files in `data/annotations/labels/`. Every number below is counted from those files.
+Generated 2026-12-10T04:38:29+00:00 by `annotation/export.py` from the label files in `data/annotations/labels/`. Every number below is counted from those files.
 
 **No repetitions have been annotated yet.** Hand-labelling has not started; all label counts are 0.
 
@@ -11,7 +11,9 @@ Generated 2026-12-10T04:08:00+00:00 by `annotation/export.py` from the label fil
 - Review items detected: 1197 (counted reps 957, shallow candidates 71, cancelled candidates 169)
 - Items with at least one annotation: 0
 - Items with a final label: 0
-- Items marked "not a squat repetition": 0
+- Items marked "not a squat movement": 0
+- Items marked "incomplete / interrupted squat": 0
+- Shallow candidates confirmed as complete reps with insufficient depth: 0
 - Uncertain / unclassifiable repetitions: 0
 
 ## Review status

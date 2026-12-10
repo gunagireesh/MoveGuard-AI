@@ -100,8 +100,13 @@ class ValidationTests(unittest.TestCase):
             validate(rec('y'), None)
 
     def test_not_a_rep_and_adjusted(self):
-        r = validate({'rep_uid': 'x', 'boundary': 'not_a_rep', 'form_label': None, 'faults': []}, self.row)
-        self.assertIsNone(r['form_label'])
+        for b in ('not_a_rep', 'incomplete_rep'):
+            r = validate({'rep_uid': 'x', 'boundary': b, 'form_label': None, 'faults': []}, self.row)
+            self.assertIsNone(r['form_label'])
+            with self.assertRaises(ValidationError):
+                validate(rec('x', 'needs_attention', ['insufficient_depth'], boundary=b), self.row)
+        # a complete shallow rep is labelled like any complete rep
+        validate(rec('x', 'needs_attention', ['insufficient_depth']), {**self.row, 'detection': 'shallow'})
         r = validate(rec('x', boundary='adjusted', start_ms_adjusted=50, end_ms_adjusted=950), self.row)
         self.assertEqual((r['start_ms_adjusted'], r['end_ms_adjusted']), (50.0, 950.0))
         r = validate(rec('x', start_ms_adjusted=50, end_ms_adjusted=950), self.row)
@@ -181,6 +186,42 @@ class StoreAndExportTests(unittest.TestCase):
         self.assertEqual(r['items_with_any_annotation'], 0)
         self.assertEqual(sum(r['form_label_counts'].values()), 0)
         self.assertIn('No repetitions have been annotated yet', (self.tmp / 'out' / 'ANNOTATION_REPORT.md').read_text())
+
+
+class CalibrationProgressSchemaTests(unittest.TestCase):
+    @unittest.skipUnless(QUEUE_CSV.exists(), 'run annotation.build_queue first')
+    def test_calibration_batch(self):
+        from annotation.calibration_batch import build as build_cal
+        b, key = build_cal()
+        self.assertTrue(30 <= len(b) <= 40)
+        self.assertEqual(set(b.view), {'front', 'side'})
+        self.assertEqual(set(b.split), {'train'})               # val/test never used for calibration
+        self.assertTrue(b.second_review.all())
+        self.assertEqual(set(b.detection), {'counted', 'shallow', 'cancelled'})
+        self.assertLessEqual(b.video_id.value_counts().max(), 2)
+        self.assertEqual(list(b.rep_uid), list(key.rep_uid))
+        q = pd.read_csv(QUEUE_CSV).set_index('rep_uid')
+        for col in ('participant_id', 'video_id', 'start_ms', 'end_ms', 'video_path'):  # original references preserved
+            self.assertTrue((q.loc[b.rep_uid, col].values == b[col].values).all(), col)
+        b2, _ = build_cal()
+        pd.testing.assert_frame_equal(b, b2)
+
+    def test_progress(self):
+        from annotation.progress import markdown, progress
+        tmp = Path(tempfile.mkdtemp())
+        queue_csv, q = make_queue(tmp)
+        rows = {r['rep_uid']: r for r in q.to_dict('records')}
+        labels = tmp / 'labels'
+        p = progress(queue_csv, labels)
+        self.assertEqual((p['overall']['completed'], p['overall']['pending']), (0, 4))
+        self.assertIn('No repetitions have been annotated yet', markdown(p))
+        save_record('ann1', rec('vidA_m01', 'uncertain'), rows['vidA_m01'], labels)
+        save_record('ann1', {'rep_uid': 'vidA_m02', 'boundary': 'incomplete_rep', 'form_label': None, 'faults': []}, rows['vidA_m02'], labels)
+        save_record('ann1', rec('vidB_m01'), rows['vidB_m01'], labels)            # needs second review
+        p = progress(queue_csv, labels)
+        self.assertEqual(p['overall'], {'items': 4, 'completed': 2, 'pending': 2, 'uncertain': 1, 'incomplete_or_not_a_rep': 1})
+        self.assertEqual(p['review_status']['awaiting_second_review'], 1)
+        self.assertEqual(p['per_annotator']['ann1']['incomplete_rep'], 1)
 
 
 class ServerTests(unittest.TestCase):

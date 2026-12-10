@@ -1,0 +1,41 @@
+{
+ "generated_utc": "2026-12-10T04:36:59+00:00",
+ "annotators": {},
+ "videos_in_queue": 31,
+ "videos_reviewed": 0,
+ "repetitions_detected": {
+  "total_review_items": 36,
+  "cancelled": 4,
+  "counted": 28,
+  "shallow": 4
+ },
+ "items_with_any_annotation": 0,
+ "items_with_final_label": 0,
+ "items_marked_not_a_rep": 0,
+ "items_marked_incomplete_rep": 0,
+ "complete_shallow_reps": 0,
+ "review_status": {
+  "unlabelled": 36
+ },
+ "uncertain_repetitions": 0,
+ "form_label_counts": {
+  "good": 0,
+  "needs_attention": 0,
+  "uncertain": 0
+ },
+ "fault_counts": {
+  "knees_inward": 0,
+  "insufficient_depth": 0,
+  "trunk_lean": 0,
+  "heel_lift": 0,
+  "lr_asymmetry": 0,
+  "no_observed_fault": 0
+ },
+ "multi_fault_repetitions": 0,
+ "view_distribution_final_labels": {},
+ "form_by_view": {},
+ "split_distribution_final_labels": {},
+ "disagreements_open": 0,
+ "disagreements_resolved": 0,
+ "agreement": []
+}

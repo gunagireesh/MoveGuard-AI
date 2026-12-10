@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .config import (ADJUDICATIONS, ANNOTATOR_RE, BOUNDARY_LABELS, FAULT_LABELS, FORM_LABELS, LABELS_DIR, NO_FAULT,
+from .config import (ADJUDICATIONS, ANNOTATOR_RE, BOUNDARY_LABELS, FAULT_LABELS, FORM_LABELS, LABELS_DIR, NO_FAULT, NO_LABEL_BOUNDARIES,
                      QUEUE_CSV, REVIEW_PASSES)
 
 
@@ -49,9 +49,9 @@ def validate(rec: dict, queue_row: dict | None) -> dict:
     faults = rec.get('faults') or []
     if not isinstance(faults, list) or any(f not in FAULT_LABELS for f in faults) or len(set(faults)) != len(faults):
         raise ValidationError('faults must be a list of distinct values from ' + ', '.join(FAULT_LABELS))
-    if boundary == 'not_a_rep':
+    if boundary in NO_LABEL_BOUNDARIES:
         if form is not None or faults:
-            raise ValidationError('a clip marked "not a squat repetition" has no form or fault labels')
+            raise ValidationError('an incomplete or non-squat movement has no form or fault labels')
     else:
         if form not in FORM_LABELS:
             raise ValidationError('form_label must be one of ' + ', '.join(FORM_LABELS))
@@ -78,7 +78,7 @@ def validate(rec: dict, queue_row: dict | None) -> dict:
         'rep_uid': queue_row['rep_uid'], 'participant_id': queue_row['participant_id'], 'video_id': queue_row['video_id'],
         'view': queue_row['view'], 'rep_number': int(queue_row['rep_number']), 'detection': queue_row['detection'],
         'start_ms': float(start), 'end_ms': float(end), 'start_ms_adjusted': adj_start, 'end_ms_adjusted': adj_end,
-        'boundary': boundary, 'form_label': form if boundary != 'not_a_rep' else None,
+        'boundary': boundary, 'form_label': form if boundary not in NO_LABEL_BOUNDARIES else None,
         'faults': sorted(faults, key=list(FAULT_LABELS).index), 'review_pass': rp, 'notes': notes,
     }
 

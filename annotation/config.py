@@ -50,11 +50,16 @@ HARD_TO_SEE = {
     'side': {'knees_inward': 'Knee inward movement is hard to see from the side.',
              'lr_asymmetry': 'Only the near side is visible from the side.'},
 }
+# A COMPLETE repetition (ok/adjusted) gets form and fault labels, even when it is shallow:
+# a full stand -> down -> up -> stand cycle that stays high is 'insufficient_depth', not a non-rep.
+# incomplete_rep and not_a_rep get no form or fault labels.
 BOUNDARY_LABELS = {
-    'ok': 'Clip shows one complete repetition',
-    'adjusted': 'Start/end adjusted by the annotator',
-    'not_a_rep': 'Not a squat repetition (skip labels)',
+    'ok': 'Complete repetition (stand → down → up → stand), clip fits',
+    'adjusted': 'Complete repetition, start/end adjusted by the annotator',
+    'incomplete_rep': 'Incomplete / interrupted squat: started but no full cycle, or body left the frame (no labels)',
+    'not_a_rep': 'Not a squat movement: walking, adjusting stance, set-up (no labels)',
 }
+NO_LABEL_BOUNDARIES = ('incomplete_rep', 'not_a_rep')
 DETECTION_TYPES = {
     'counted': 'Counted by the rep counter',
     'shallow': 'Movement too shallow for the rep counter (candidate)',

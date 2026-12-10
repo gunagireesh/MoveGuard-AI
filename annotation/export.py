@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .config import EXPORT_DIR, FAULT_LABELS, FORM_LABELS, LABELS_DIR, NO_FAULT, QUEUE_CSV
+from .config import EXPORT_DIR, FAULT_LABELS, FORM_LABELS, LABELS_DIR, NO_FAULT, NO_LABEL_BOUNDARIES, QUEUE_CSV
 from .store import adjudications, all_annotators, load_queue
 
 # review_status values
@@ -107,7 +107,7 @@ def agreement(annotators: dict[str, dict[str, dict]]) -> list[dict]:
         if not common:
             continue
         ra, rb = [annotators[a][u] for u in common], [annotators[b][u] for u in common]
-        both = [(x, y) for x, y in zip(ra, rb) if x['boundary'] != 'not_a_rep' and y['boundary'] != 'not_a_rep']
+        both = [(x, y) for x, y in zip(ra, rb) if x['boundary'] not in NO_LABEL_BOUNDARIES and y['boundary'] not in NO_LABEL_BOUNDARIES]
         res = {'annotators': [a, b], 'items_in_common': len(common),
                'boundary_agreement': sum(x['boundary'] == y['boundary'] for x, y in zip(ra, rb)) / len(common),
                'items_both_labelled': len(both)}
@@ -125,6 +125,7 @@ def report(final: list[dict], disagreements: list[dict], agree: list[dict], anno
     labelled_any = df[df.annotator_ids.map(len) > 0]
     usable = df[df.form_label.notna()]
     not_rep = df[df.boundary == 'not_a_rep']
+    incomplete = df[df.boundary == 'incomplete_rep']
     faults = pd.Series([f for fl in usable.fault_labels for f in fl], dtype=object)
     return {
         'generated_utc': datetime.now(timezone.utc).isoformat(timespec='seconds'),
@@ -135,6 +136,8 @@ def report(final: list[dict], disagreements: list[dict], agree: list[dict], anno
         'items_with_any_annotation': int(len(labelled_any)),
         'items_with_final_label': int(len(usable)),
         'items_marked_not_a_rep': int(len(not_rep)),
+        'items_marked_incomplete_rep': int(len(incomplete)),
+        'complete_shallow_reps': int(usable.fault_labels.map(lambda f: 'insufficient_depth' in f).where(usable.detection == 'shallow', False).sum()),
         'review_status': df.review_status.value_counts().astype(int).to_dict(),
         'uncertain_repetitions': int((usable.form_label == 'uncertain').sum()),
         'form_label_counts': {k: int((usable.form_label == k).sum()) for k in FORM_LABELS},
@@ -163,7 +166,9 @@ def write_markdown(r: dict) -> str:
           f"cancelled candidates {r['repetitions_detected'].get('cancelled', 0)})",
           f"- Items with at least one annotation: {r['items_with_any_annotation']}",
           f"- Items with a final label: {r['items_with_final_label']}",
-          f"- Items marked \"not a squat repetition\": {r['items_marked_not_a_rep']}",
+          f"- Items marked \"not a squat movement\": {r['items_marked_not_a_rep']}",
+          f"- Items marked \"incomplete / interrupted squat\": {r['items_marked_incomplete_rep']}",
+          f"- Shallow candidates confirmed as complete reps with insufficient depth: {r['complete_shallow_reps']}",
           f"- Uncertain / unclassifiable repetitions: {r['uncertain_repetitions']}", '',
           '## Review status', '', '| Status | Items |', '|---|---|']
     L += [f'| {k} | {v} |' for k, v in r['review_status'].items()]
@@ -209,10 +214,11 @@ def run(queue_csv: Path = QUEUE_CSV, labels_dir: Path = LABELS_DIR, out_dir: Pat
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
+    ap.add_argument('--queue', type=Path, default=QUEUE_CSV)
     ap.add_argument('--labels-dir', type=Path, default=LABELS_DIR)
     ap.add_argument('--out-dir', type=Path, default=EXPORT_DIR)
     a = ap.parse_args(argv)
-    rep = run(labels_dir=a.labels_dir, out_dir=a.out_dir)
+    rep = run(a.queue, a.labels_dir, a.out_dir)
     print(json.dumps({k: rep[k] for k in ('videos_reviewed', 'repetitions_detected', 'items_with_any_annotation',
                                           'items_with_final_label', 'review_status', 'disagreements_open')}, indent=1))
     return 0

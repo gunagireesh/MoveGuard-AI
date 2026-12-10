@@ -12,6 +12,9 @@ The Phase 5 session-level model stays in place as an experimental baseline (`mod
 | Storage and validation | `annotation/store.py` | One JSON file per annotator in `data/annotations/labels/`. Invalid combinations are refused, and files are written atomically. |
 | Export, agreement, report | `annotation/export.py` → `data/annotations/export/` | `rep_labels.csv` / `.json`, `disagreements.csv`, `agreement.json` (agreement and Cohen's kappa), and `ANNOTATION_REPORT.md` / `.json` |
 | Practice clips | `annotation/calibration_examples.py` → `data/annotations/calibration_examples.csv` | 30 train-split reps with extreme measurements, 6 per fault, for calibration. These are not labels. |
+| Calibration batch | `annotation/calibration_batch.py` → `data/annotations/calibration/` | 36 fixed train-split movements (front 16, side 20; 28 counted, 4 shallow, 4 cancelled; 31 videos, 17 participants). Every annotator labels all of them blind, in a separate labels folder. `calibration_key.csv` (why each was picked) is for the discussion afterwards. |
+| Progress report | `annotation/progress.py` → `PROGRESS_REPORT.md`, `progress.json` | Completed, pending and uncertain items overall, by view, split and detector type, and per annotator |
+| Schema export | `annotation/schema.py` → `data/annotations/schema/` | Label schema JSON and a version-stamped copy of the guide. A draft now; `--agreed --agreed-by` after calibration. |
 | Guide | `data/annotations/REP_ANNOTATION_GUIDE.md` | Rules, definitions, examples, second review and resolution |
 | Tests | `annotation/tests/test_annotation.py` | 12 tests: queue, validation, storage, statuses, agreement, export fields, server (blind review, path safety) |
 
@@ -40,7 +43,7 @@ Re-running `build_queue` never touches label files. Re-running `export` only rew
 
 | Item | Values |
 |---|---|
-| Clip | `ok`, `adjusted` (with start/end in ms), `not_a_rep` |
+| Clip | `ok`, `adjusted` (complete repetition, with start/end in ms when adjusted), `incomplete_rep` (squat started but no full cycle), `not_a_rep` (no squat attempted). A complete shallow rep is `ok`/`adjusted` + `insufficient_depth`. |
 | Form | `good`, `needs_attention`, `uncertain` |
 | Faults, any number | `knees_inward`, `insufficient_depth`, `trunk_lean`, `heel_lift`, `lr_asymmetry`, `no_observed_fault` (exclusive) |
 | Review pass | `primary`, `second`, `adjudication` |
@@ -74,6 +77,32 @@ Re-running `build_queue` never touches label files. Re-running `export` only rew
 
 The live version of these numbers is always `data/annotations/export/ANNOTATION_REPORT.md`. Re-run the export after labelling.
 
+## 4b. Calibration stage (approved 2026-12-10)
+
+1. Each annotator runs the tool on the calibration batch and labels all 36 movements on their own (Mode: *Label (first pass)*):
+
+```powershell
+ml\.venv\Scripts\python -m annotation.server --queue data/annotations/calibration/calibration_queue.csv --labels-dir data/annotations/calibration/labels --port 8766
+```
+
+2. Export and check progress:
+
+```powershell
+ml\.venv\Scripts\python -m annotation.export --queue data/annotations/calibration/calibration_queue.csv --labels-dir data/annotations/calibration/labels --out-dir data/annotations/calibration/export
+```
+```powershell
+ml\.venv\Scripts\python -m annotation.progress --queue data/annotations/calibration/calibration_queue.csv --labels-dir data/annotations/calibration/labels --out-dir data/annotations/calibration/export
+```
+
+3. Discuss `calibration/export/disagreements.csv` and `agreement.json` together; only then open `calibration_key.csv`. Update the guide where a rule was unclear.
+4. Freeze the agreed guide and schema:
+
+```powershell
+ml\.venv\Scripts\python -m annotation.schema --agreed --version 1.0 --agreed-by "<annotator IDs>"
+```
+
+5. Start the main pass. Progress at any time: `ml\.venv\Scripts\python -m annotation.progress`.
+
 ## 5. Remaining manual work
 
 1. **Two annotators.** Pick them and give each a fixed ID. Read the guide together.
@@ -91,7 +120,7 @@ The live version of these numbers is always `data/annotations/export/ANNOTATION_
   - test: 4 participants (subject_013, subject_016, subject_019, subject_023).
 
   All movements of one participant stay in one split. Duplicate videos stay excluded.
-- **Training data.** Only items with a trustworthy final label: status `single_annotation`, `agreed` or `resolved`, and clip not `not_a_rep`.
+- **Training data.** Only items with a trustworthy final label: status `single_annotation`, `agreed` or `resolved`, and clip not `incomplete_rep` / `not_a_rep`.
   - `uncertain` items are kept out of the training targets and reported separately.
 - **Test participants are locked:**
   - Their labels are not used for feature choice, threshold tuning, model selection or calibration.

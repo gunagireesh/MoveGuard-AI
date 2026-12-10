@@ -170,7 +170,7 @@ function loadForm(rec) {
 function syncForm(e) {
   const f = $('form')
   const boundary = f.querySelector('input[name=boundary]:checked')?.value
-  const notRep = boundary === 'not_a_rep'
+  const notRep = S.cfg.no_label_boundaries.includes(boundary)
   $('formSet').disabled = notRep; $('faultSet').disabled = notRep
   $('adjustRow').hidden = boundary !== 'adjusted'
   if (boundary === 'adjusted') {
@@ -189,7 +189,7 @@ function syncForm(e) {
 function collect() {
   const f = $('form')
   const boundary = f.querySelector('input[name=boundary]:checked')?.value
-  const notRep = boundary === 'not_a_rep'
+  const notRep = S.cfg.no_label_boundaries.includes(boundary)
   const rec = {
     rep_uid: S.cur.rep_uid, boundary,
     form_label: notRep ? null : (f.querySelector('input[name=form]:checked')?.value ?? null),

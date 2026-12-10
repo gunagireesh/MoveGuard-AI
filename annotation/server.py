@@ -21,7 +21,7 @@ from threading import Lock
 from urllib.parse import parse_qs, urlparse
 
 from .config import (BOUNDARY_LABELS, CLIP_PADDING_MS, DETECTION_TYPES, FAULT_LABELS, FORM_LABELS, HARD_TO_SEE,
-                     LABELS_DIR, NO_FAULT, PROJECT_ROOT, QUEUE_CSV, STATIC)
+                     LABELS_DIR, NO_FAULT, NO_LABEL_BOUNDARIES, PROJECT_ROOT, QUEUE_CSV, STATIC)
 from .export import DISAGREEMENT, consolidate
 from .store import (ValidationError, adjudications, all_annotators, annotator_records, check_annotator, load_queue,
                     save_adjudication, save_record)
@@ -142,6 +142,7 @@ def make_handler(app: App):
                     return self._file(p) if p else self.send_error(HTTPStatus.NOT_FOUND)
                 if u.path == '/api/config':
                     return self._json({'form_labels': FORM_LABELS, 'fault_labels': FAULT_LABELS, 'no_fault': NO_FAULT,
+                                       'no_label_boundaries': list(NO_LABEL_BOUNDARIES),
                                        'boundary_labels': BOUNDARY_LABELS, 'detection_types': DETECTION_TYPES,
                                        'hard_to_see': HARD_TO_SEE, 'clip_padding_ms': CLIP_PADDING_MS})
                 if u.path == '/api/queue':

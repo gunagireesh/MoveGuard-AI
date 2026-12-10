@@ -1,0 +1,76 @@
+{
+ "schema_version": "1.0",
+ "status": "draft (pending calibration)",
+ "agreed_by": null,
+ "generated_utc": "2026-12-10T04:37:00+00:00",
+ "guide_file": "REP_ANNOTATION_GUIDE_v1.0.md",
+ "guide_sha256": "383d493e54cff3ad5c31009b981cf8ce2298dd03c7d692696c42fb458b807e83",
+ "boundary_labels": {
+  "ok": "Complete repetition (stand → down → up → stand), clip fits",
+  "adjusted": "Complete repetition, start/end adjusted by the annotator",
+  "incomplete_rep": "Incomplete / interrupted squat: started but no full cycle, or body left the frame (no labels)",
+  "not_a_rep": "Not a squat movement: walking, adjusting stance, set-up (no labels)"
+ },
+ "no_label_boundaries": [
+  "incomplete_rep",
+  "not_a_rep"
+ ],
+ "form_labels": {
+  "good": "Good form",
+  "needs_attention": "Needs attention",
+  "uncertain": "Uncertain / unclassifiable"
+ },
+ "fault_labels": {
+  "knees_inward": "Knees moving inward",
+  "insufficient_depth": "Insufficient squat depth",
+  "trunk_lean": "Excessive forward trunk lean",
+  "heel_lift": "Heel lifting",
+  "lr_asymmetry": "Left-right asymmetry",
+  "no_observed_fault": "No observed fault"
+ },
+ "exclusive_fault": "no_observed_fault",
+ "view_hints": {
+  "front": {
+   "insufficient_depth": "Depth is hard to judge from the front.",
+   "trunk_lean": "Forward lean is hard to judge from the front."
+  },
+  "side": {
+   "knees_inward": "Knee inward movement is hard to see from the side.",
+   "lr_asymmetry": "Only the near side is visible from the side."
+  }
+ },
+ "detection_types": {
+  "counted": "Counted by the rep counter",
+  "shallow": "Movement too shallow for the rep counter (candidate)",
+  "cancelled": "Movement not counted: tracking lost or too fast/slow (candidate)"
+ },
+ "rules": [
+  "Exactly one form label for a complete repetition (boundary ok or adjusted).",
+  "incomplete_rep and not_a_rep carry no form label and no faults.",
+  "A complete but shallow repetition is a complete repetition: label form, and tick insufficient_depth if visible.",
+  "good cannot carry a fault. no_observed_fault cannot be combined with another fault.",
+  "Faults are optional: tick only what the clip shows. Unticked does not mean absent.",
+  "adjusted requires start_ms_adjusted < end_ms_adjusted.",
+  "Labels describe observable movement only; no clinical or diagnostic terms."
+ ],
+ "export_fields": {
+  "rep_uid": "unique movement id: <video_id>_m<NN>",
+  "participant_id": "original dataset participant id",
+  "video_id": "original dataset video id",
+  "view": "front | side",
+  "split": "train | val | test (participant-wise)",
+  "rep_number": "movement number in time order within the video",
+  "detection": "counted | shallow | cancelled (rep counter)",
+  "start_ms": "start of the movement in the original video (annotator correction if any)",
+  "end_ms": "end (exclusive)",
+  "boundary": "see boundary_labels",
+  "form_label": "see form_labels; empty for incomplete_rep / not_a_rep and for pending items",
+  "fault_labels": "zero or more of fault_labels (\";\" in CSV, list in JSON)",
+  "annotator_ids": "annotators who labelled it",
+  "adjudicator_id": "who resolved a disagreement",
+  "review_status": "unlabelled | awaiting_second_review | single_annotation | agreed | disagreement | resolved",
+  "second_review_planned": "true if a blind second annotation is required",
+  "disagreement_fields": "fields the annotators differed on",
+  "annotation_notes": "free-text notes of each annotator, and the resolution note"
+ }
+}

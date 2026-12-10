@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-10T04:08:00+00:00",
+ "generated_utc": "2026-12-10T04:38:29+00:00",
  "annotators": {},
  "videos_in_queue": 92,
  "videos_reviewed": 0,
@@ -12,6 +12,8 @@
  "items_with_any_annotation": 0,
  "items_with_final_label": 0,
  "items_marked_not_a_rep": 0,
+ "items_marked_incomplete_rep": 0,
+ "complete_shallow_reps": 0,
  "review_status": {
   "unlabelled": 1197
  },
