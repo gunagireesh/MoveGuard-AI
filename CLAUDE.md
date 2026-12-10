@@ -68,6 +68,14 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
   participants" = participants with an included session (manifest has 17; subject_007 failed tracking). Never rewrite git history.
 - **Final cleanup (2026-12-10):** adjudicator area moved to `..\moveguard-adjudicator-only\` (separate tree; originals + previous build kept there);
   workspace list renamed `data/clips.csv`; verify = allowlist + MP4 box scan + identical-content check. Calibration NOT started: waiting for owner's go.
+- **Phase 5B (manual calibration): POSTPONED, NOT COMPLETED (owner, 2026-12-10 09:23 UTC).** Servers stopped. Do not label, auto-label,
+  resume calibration or start any ML training until the owner says so. Everything preserved as is:
+  - A1's 2 early labels (saved before formal approval) moved unopened to `..\moveguard-adjudicator-only\excluded_labels\` (read-only, EXCLUSION_RECORD.md).
+  - A2's workspace holds `labels\A2.json` (2,248 bytes, saved 09:22:30 UTC after the reset, SHA-256 DB7F82D8...5D5A9). Not opened, not counted, not
+    reviewed. Its status (keep or exclude) must be decided by the owner before calibration resumes.
+  - A1 workspace labels: empty. Calibration key, alias map, originals and previous build kept in the adjudicator folder (key never opened).
+  - 62% session model unchanged (archive checksums 20/20 OK; production JSON identical to the baseline).
+  - Status details: `docs/PROJECT_PROGRESS_REPORT.md`.
 
 ## Where things are
 
@@ -87,8 +95,9 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
 ## Pending tasks
 
 1. Owner's real-camera test of Phase 3 (README "Squat analysis checklist"), then tune thresholds from what they see.
-2. Manual rep annotation with the new tool: two annotators, calibration on `calibration_examples.csv`, first pass (1,197 items),
-   blind second pass (340 items), resolve disagreements, run `annotation.export`. Then owner review; only then a rep-level model.
+2. **Postponed (Phase 5B):** blind calibration of 36 movements in the two workspaces (restart: `start_annotation.ps1` in each),
+   then owner review; then the full pass (1,197 items, neutral-name workspaces), blind second pass (340), disagreements, export.
+   Only after the owner approves the annotation results: a rep-level model. Decide first what to do with A2's pre-postponement labels.
 3. A real-camera test of the summary card ("Form model (experimental baseline)").
 4. Phase 6 (only after approval): Adaption for feedback text. Later: FastAPI backend (`backend/`).
 5. Later: save session summaries and show them on Results and the Dashboard (currently not stored).
