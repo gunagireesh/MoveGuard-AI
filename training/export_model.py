@@ -22,7 +22,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from .config import (CLASSES, EVAL_DIR, FEATURE_NAMES, FEATURES, FRONTEND_MODEL, MIN_REPS, MIN_USABLE_SHARE,
+from .config import (CLASSES, EVAL_DIR, FEATURE_NAMES, FEATURES, FRONTEND_MODEL, MIN_REPS, MIN_USABLE_SHARE, MODEL_STATUS, MODEL_STATUS_NOTE,
                      OUT_OF_RANGE_Z, PROCESSED, PRODUCTION, RELIABLE_VIEWS, SUPPORTED_VIEWS, UNCERTAIN_BAND)
 
 ONNX_TOLERANCE = 1e-4
@@ -40,6 +40,7 @@ def build_spec() -> dict:
     return {
         'schema': 'moveguard.squat-form-model/1',
         'name': card['name'], 'version': card['version'], 'trained_utc': card['trained_utc'],
+        'status': MODEL_STATUS, 'status_note': MODEL_STATUS_NOTE,
         'type': 'logistic_regression', 'target': card['target'], 'classes': list(CLASSES), 'positive_class': 'bad',
         'feature_names': FEATURE_NAMES,
         'feature_views': {f['name']: f['views'] for f in FEATURES},

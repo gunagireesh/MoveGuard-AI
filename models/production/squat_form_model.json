@@ -3,6 +3,8 @@
   "name": "moveguard-squat-form",
   "version": "0.1.0",
   "trained_utc": "2026-12-10T03:42:13+00:00",
+  "status": "experimental-baseline",
+  "status_note": "Session-level baseline trained on video-level labels only (test accuracy 0.62 on 13 sessions). Not approved as MoveGuard AI's final movement classifier. Kept for comparison.",
   "type": "logistic_regression",
   "target": "session-level squat form (good/bad), front or side view",
   "classes": [

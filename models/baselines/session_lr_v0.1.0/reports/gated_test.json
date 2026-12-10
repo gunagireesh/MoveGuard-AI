@@ -1,0 +1,157 @@
+{
+  "sessions": [
+    {
+      "video_id": "subject_013_squat_bad_front",
+      "view": "front",
+      "label": "bad",
+      "included_in_metrics": true,
+      "status": "uncertain",
+      "verdict": null,
+      "correct": null
+    },
+    {
+      "video_id": "subject_013_squat_bad_side",
+      "view": "side",
+      "label": "bad",
+      "included_in_metrics": true,
+      "status": "not-reliable-view",
+      "verdict": null,
+      "correct": null
+    },
+    {
+      "video_id": "subject_013_squat_good_front",
+      "view": "front",
+      "label": "good",
+      "included_in_metrics": true,
+      "status": "uncertain",
+      "verdict": null,
+      "correct": null
+    },
+    {
+      "video_id": "subject_013_squat_good_side",
+      "view": "side",
+      "label": "good",
+      "included_in_metrics": true,
+      "status": "not-reliable-view",
+      "verdict": null,
+      "correct": null
+    },
+    {
+      "video_id": "subject_016_squat_bad_front",
+      "view": "front",
+      "label": "bad",
+      "included_in_metrics": true,
+      "status": "ok",
+      "verdict": "bad",
+      "correct": true
+    },
+    {
+      "video_id": "subject_016_squat_bad_side",
+      "view": "side",
+      "label": "bad",
+      "included_in_metrics": true,
+      "status": "not-reliable-view",
+      "verdict": null,
+      "correct": null
+    },
+    {
+      "video_id": "subject_016_squat_good_front",
+      "view": "front",
+      "label": "good",
+      "included_in_metrics": true,
+      "status": "ok",
+      "verdict": "good",
+      "correct": true
+    },
+    {
+      "video_id": "subject_016_squat_good_side",
+      "view": "side",
+      "label": "good",
+      "included_in_metrics": true,
+      "status": "not-reliable-view",
+      "verdict": null,
+      "correct": null
+    },
+    {
+      "video_id": "subject_019_squat_bad_front",
+      "view": "front",
+      "label": "bad",
+      "included_in_metrics": true,
+      "status": "uncertain",
+      "verdict": null,
+      "correct": null
+    },
+    {
+      "video_id": "subject_019_squat_bad_side",
+      "view": "side",
+      "label": "bad",
+      "included_in_metrics": true,
+      "status": "not-reliable-view",
+      "verdict": null,
+      "correct": null
+    },
+    {
+      "video_id": "subject_019_squat_good_front",
+      "view": "front",
+      "label": "good",
+      "included_in_metrics": false,
+      "status": "insufficient-data",
+      "verdict": null,
+      "correct": null
+    },
+    {
+      "video_id": "subject_019_squat_good_side",
+      "view": "side",
+      "label": "good",
+      "included_in_metrics": true,
+      "status": "not-reliable-view",
+      "verdict": null,
+      "correct": null
+    },
+    {
+      "video_id": "subject_023_squat_bad_front",
+      "view": "front",
+      "label": "bad",
+      "included_in_metrics": true,
+      "status": "uncertain",
+      "verdict": null,
+      "correct": null
+    },
+    {
+      "video_id": "subject_023_squat_bad_side",
+      "view": "side",
+      "label": "bad",
+      "included_in_metrics": false,
+      "status": "not-reliable-view",
+      "verdict": null,
+      "correct": null
+    },
+    {
+      "video_id": "subject_023_squat_good_front",
+      "view": "front",
+      "label": "good",
+      "included_in_metrics": true,
+      "status": "ok",
+      "verdict": "good",
+      "correct": true
+    },
+    {
+      "video_id": "subject_023_squat_good_side",
+      "view": "side",
+      "label": "good",
+      "included_in_metrics": false,
+      "status": "not-reliable-view",
+      "verdict": null,
+      "correct": null
+    }
+  ],
+  "n": 16,
+  "status_counts": {
+    "not-reliable-view": 8,
+    "uncertain": 4,
+    "ok": 3,
+    "insufficient-data": 1
+  },
+  "verdicts": 3,
+  "verdicts_correct": 3
+}

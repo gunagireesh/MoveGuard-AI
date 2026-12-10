@@ -5,6 +5,8 @@ import type { RepRecord } from './observations'
 
 /**
  * Phase 5 session-level squat form model (logistic regression trained in training/).
+ * Status: EXPERIMENTAL BASELINE (owner review 2026-12-10). Not approved as the final classifier;
+ * kept for comparison until a rep-level model trained on verified annotations is evaluated.
  * Exact port of training/predict.py: same features, same gating, same maths.
  * It describes movement patterns that resembled "good" or "bad" form videos in a
  * small public dataset. It is not a diagnosis and says nothing about injury.

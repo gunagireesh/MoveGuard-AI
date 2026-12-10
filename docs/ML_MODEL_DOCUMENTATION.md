@@ -1,5 +1,11 @@
 # MoveGuard AI squat form model (Phase 5)
 
+> **Status: experimental session-level baseline.** The owner reviewed it on 2026-12-10 and did **not** approve it as MoveGuard AI's
+> final movement classifier. It is kept unchanged as a comparison baseline: an archived copy with checksums is in
+> `models/baselines/session_lr_v0.1.0/`, and the git tag is `phase5-session-baseline`. It stays visible in the app as
+> "Form model (experimental baseline)" until a rep-level model trained on verified annotations has been evaluated and
+> approved. See `docs/REP_ANNOTATION_WORKFLOW.md`.
+
 | | |
 |---|---|
 | Name / version | `moveguard-squat-form` 0.1.0, trained 2026-12-10 03:42 UTC |

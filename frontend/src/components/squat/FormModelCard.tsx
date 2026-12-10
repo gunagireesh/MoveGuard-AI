@@ -19,7 +19,7 @@ export default function FormModelCard({ result: r }: { result: FormModelResult }
   return (
     <div className={`form-model form-model--${tone}`}>
       <div className="form-model__head">
-        <h3 className="summary__heading">Form model (experimental)</h3>
+        <h3 className="summary__heading">Form model (experimental baseline)</h3>
         <span className="form-model__version">v{r.modelVersion}</span>
       </div>
       <p className="form-model__result">
@@ -43,7 +43,8 @@ export default function FormModelCard({ result: r }: { result: FormModelResult }
       <p className="metric__note">
         A small model trained on {FORM_MODEL_INFO.trainingSessions} labelled videos ({FORM_MODEL_INFO.trainingParticipants} people) from a public dataset. On {FORM_MODEL_INFO.testSessions}{' '}
         held-out sessions from new people it was right {Math.round(FORM_MODEL_INFO.testAccuracy * 100)}% of the time, so treat it as a rough
-        pattern match. It describes movement only and is not a diagnosis or an injury assessment.
+        pattern match. This is an experimental baseline, not MoveGuard's final classifier. It describes movement only and is not a
+        diagnosis or an injury assessment.
       </p>
     </div>
   )

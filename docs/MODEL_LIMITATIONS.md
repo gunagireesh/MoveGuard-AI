@@ -1,5 +1,7 @@
 # Squat form model: limitations
 
+> Status: experimental baseline, not approved as the final classifier (owner review, 2026-12-10).
+
 **What the model is.** A small logistic regression that says whether a whole squat session resembles the "good form" or "bad form" videos of one public dataset.
 **What it is not.**
 - It is not a diagnosis, an injury-risk assessment, or a medical device.

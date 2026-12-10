@@ -1,5 +1,8 @@
 # Rep-level annotation guide (MoveGuard AI, Phase 4)
 
+> **Superseded (2026-12-10):** use the annotation tool and `REP_ANNOTATION_GUIDE.md` instead. This spreadsheet guide and
+> `rep_annotations_template.csv` are kept for reference only.
+
 ## Why this is needed
 
 The dataset labels each **video** as Good or Bad. It does not say which reps were

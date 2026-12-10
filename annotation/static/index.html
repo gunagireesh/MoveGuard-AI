@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MoveGuard AI · Rep annotation</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">MoveGuard AI <span>Rep annotation</span></div>
+    <label class="field">Annotator ID
+      <input id="annotator" maxlength="32" placeholder="e.g. ann_a" autocomplete="off" />
+    </label>
+    <label class="field">Mode
+      <select id="mode">
+        <option value="label">Label (first pass)</option>
+        <option value="second">Second review (blind)</option>
+        <option value="adjudicate">Resolve disagreements</option>
+      </select>
+    </label>
+    <div id="progress" class="progress" aria-live="polite"></div>
+    <a class="help" href="#" id="helpLink">Keys</a>
+  </header>
+
+  <div class="layout">
+    <aside class="side">
+      <div class="filters">
+        <select id="fView" aria-label="View filter">
+          <option value="">All views</option><option value="front">Front</option><option value="side">Side</option>
+        </select>
+        <select id="fState" aria-label="Status filter">
+          <option value="todo">To do</option><option value="done">Done by me</option><option value="all">All</option>
+        </select>
+        <select id="fDetection" aria-label="Detection filter">
+          <option value="">All movements</option><option value="counted">Counted reps</option>
+          <option value="shallow">Shallow candidates</option><option value="cancelled">Cancelled candidates</option>
+        </select>
+      </div>
+      <ul id="list" class="list" aria-label="Review items"></ul>
+    </aside>
+
+    <main class="main">
+      <p id="empty" class="empty">Enter your annotator ID to start.</p>
+      <section id="item" hidden>
+        <div class="meta" id="meta"></div>
+        <div class="player">
+          <video id="video" playsinline muted preload="auto"></video>
+          <div class="timeline" id="timeline" title="Grey: clip. Blue: detected repetition. Orange: your adjusted boundaries.">
+            <div class="tl-rep" id="tlRep"></div>
+            <div class="tl-adj" id="tlAdj"></div>
+            <div class="tl-now" id="tlNow"></div>
+          </div>
+          <div class="controls">
+            <button id="play" type="button">Play clip (Space)</button>
+            <button id="back" type="button" title="One frame back (,)">◀ frame</button>
+            <button id="fwd" type="button" title="One frame forward (.)">frame ▶</button>
+            <span class="speeds" role="group" aria-label="Speed">
+              <button type="button" data-speed="0.25">0.25×</button>
+              <button type="button" data-speed="0.5">0.5×</button>
+              <button type="button" data-speed="1" class="on">1×</button>
+            </span>
+            <span id="time" class="time"></span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="panel" id="panel" hidden>
+      <div id="adjudication" hidden></div>
+      <form id="form" autocomplete="off">
+        <fieldset>
+          <legend>1 · Clip</legend>
+          <div id="boundary"></div>
+          <div id="adjustRow" class="adjust" hidden>
+            <button type="button" id="setStart">Start = now</button>
+            <button type="button" id="setEnd">End = now</button>
+            <span id="adjText"></span>
+          </div>
+        </fieldset>
+        <fieldset id="formSet">
+          <legend>2 · Form</legend>
+          <div id="formLabels"></div>
+        </fieldset>
+        <fieldset id="faultSet">
+          <legend>3 · Observable faults <small>(tick all you can see; none if you cannot tell)</small></legend>
+          <div id="faults"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Notes</legend>
+          <textarea id="notes" rows="3" maxlength="2000" placeholder="What you saw, or why you are unsure"></textarea>
+          <textarea id="resolution" rows="2" maxlength="2000" placeholder="Resolution note (required): why this final label" hidden></textarea>
+        </fieldset>
+        <p id="msg" class="msg" role="status"></p>
+        <div class="actions">
+          <button type="submit" id="save" class="primary">Save &amp; next (Enter)</button>
+          <button type="button" id="skip">Skip</button>
+        </div>
+      </form>
+    </aside>
+  </div>
+
+  <dialog id="keys">
+    <h2>Keyboard</h2>
+    <ul>
+      <li><b>Space</b> play / pause the clip (it loops)</li>
+      <li><b>,</b> / <b>.</b> one frame back / forward</li>
+      <li><b>1</b> Good form, <b>2</b> Needs attention, <b>3</b> Uncertain</li>
+      <li><b>Enter</b> save and go to the next item</li>
+      <li><b>n</b> / <b>p</b> next / previous item without saving</li>
+    </ul>
+    <p>Guide: <code>data/annotations/REP_ANNOTATION_GUIDE.md</code></p>
+    <button type="button" onclick="this.closest('dialog').close()">Close</button>
+  </dialog>
+  <script src="/static/app.js"></script>
+</body>
+</html>

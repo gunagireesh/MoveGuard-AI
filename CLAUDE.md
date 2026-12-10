@@ -49,10 +49,18 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
   Docs: `docs/ML_MODEL_DOCUMENTATION.md`, `DATASET_TRAINING_REPORT.md`, `MODEL_EVALUATION_REPORT.md`, `MODEL_LIMITATIONS.md`, `MODEL_USAGE_GUIDE.md`.
   Fixed a Phase 4 bug found by the new parity test: Python rep features included the frame that completes the rep; now [start, end) like the app (04–06 re-run, counts and splits unchanged).
 
+- **Phase 5 review (2026-12-10): owner did NOT approve the model as final.** It is kept as an experimental baseline
+  (tag `phase5-session-baseline`, archive `models/baselines/session_lr_v0.1.0/` with SHA256SUMS). Do not delete or replace it until a new model is evaluated.
+- **Rep annotation workflow (2026-12-10): built and tested, labelling NOT started (0 of 1,197 movements labelled).**
+  `annotation/` (queue, local tool on http://127.0.0.1:8765, validation, export, agreement, calibration clips, tests).
+  Guide `data/annotations/REP_ANNOTATION_GUIDE.md`; workflow, numbers and next-model split plan in `docs/REP_ANNOTATION_WORKFLOW.md`.
+  No retraining until the owner approves the annotation results.
+
 ## Where things are
 
 - `ml/scripts/01..07_*.py`: dataset pipeline; `ml/scripts/squat_features.py` is the Python port of the app's squat maths. Keep the two in sync (parity test: `frontend/parity/parity.test.ts`).
 - `data/`: raw videos, organized copies, metadata, landmarks, features, reports, splits, annotations.
+- `annotation/`: rep labelling tool and scripts. Labels: `data/annotations/labels/<annotator>.json` (+ `adjudications.json`); export `data/annotations/export/`.
 - `training/`: Phase 5 (config, preprocess, features, train, evaluate, predict, export_model, tests). `models/production/` (JSON, ONNX, joblib, model card), `models/checkpoints/`, `reports/ml_evaluation/`, `reports/plots/`.
   The feature order in `training/config.py` FEATURES must match `frontend/src/features/squat/modelFeatures.ts`; `checkSpec` throws if not.
 
@@ -66,8 +74,9 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
 ## Pending tasks
 
 1. Owner's real-camera test of Phase 3 (README "Squat analysis checklist"), then tune thresholds from what they see.
-2. Owner's review of Phase 5 model results (docs/MODEL_EVALUATION_REPORT.md) and a real-camera test of the new summary card.
-3. Manual rep annotation (`data/annotations/`, two reviewers) to allow a rep-level model and fault types; more participants.
+2. Manual rep annotation with the new tool: two annotators, calibration on `calibration_examples.csv`, first pass (1,197 items),
+   blind second pass (340 items), resolve disagreements, run `annotation.export`. Then owner review; only then a rep-level model.
+3. A real-camera test of the summary card ("Form model (experimental baseline)").
 4. Phase 6 (only after approval): Adaption for feedback text. Later: FastAPI backend (`backend/`).
 5. Later: save session summaries and show them on Results and the Dashboard (currently not stored).
 

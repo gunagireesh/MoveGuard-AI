@@ -4,7 +4,7 @@ Phone-camera squat movement screening for **Unscripted '26, Track 04: Catching I
 
 MoveGuard AI gives **movement observations for education only**. It is not a medical device and does not diagnose injuries or conditions.
 
-## Current status: Phase 5 (own ML model), awaiting review
+## Current status: rep-level annotation workflow (after Phase 5 review)
 
 What works now:
 
@@ -37,6 +37,8 @@ What works now:
 - **Phase 5:** our own session-level squat form model (`training/`), trained on the public dataset and shown in the session summary as "Form model (experimental)".
   It gives a verdict only for front-view sessions with at least 3 reps and good tracking; otherwise it says why not. No confidence percentage is shown.
   Results and limits: [docs/MODEL_EVALUATION_REPORT.md](docs/MODEL_EVALUATION_REPORT.md), [docs/MODEL_LIMITATIONS.md](docs/MODEL_LIMITATIONS.md); how to retrain: [docs/MODEL_USAGE_GUIDE.md](docs/MODEL_USAGE_GUIDE.md).
+
+- **After the Phase 5 review:** the model is kept as an experimental baseline only. A local rep annotation tool (`annotation/`) is ready for hand-labelling each repetition; see [docs/REP_ANNOTATION_WORKFLOW.md](docs/REP_ANNOTATION_WORKFLOW.md). No repetitions are labelled yet.
 
 Not built yet: the backend, saved session history and feedback text (Adaption). The app shows empty states instead of fake results.
 
@@ -248,5 +250,6 @@ npm run dev:phone
 - **Phase 2 (done):** live camera and MediaPipe body tracking
 - **Phase 3 (done, awaiting real-camera review):** live squat analysis
 - **Phase 4 (done):** dataset preparation (Mendeley squat videos, landmarks, features, splits). See `ml/README.md` and `docs/PHASE4_DATASET.md`
-- **Phase 5 (this, awaiting review):** own session-level squat form model. See `docs/ML_MODEL_DOCUMENTATION.md`
+- **Phase 5 (done, kept as experimental baseline):** own session-level squat form model. See `docs/ML_MODEL_DOCUMENTATION.md`
+- **Now:** rep-level hand annotation (`annotation/`), then a rep-level model after approval
 - **Later phases (need approval):** feedback text (Adaption), FastAPI backend

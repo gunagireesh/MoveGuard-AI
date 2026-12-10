@@ -98,3 +98,9 @@ RULE_SESSION_SHARE = 0.5
 # front-view alone about 0.78. So the app shows a model verdict only for these views and
 # reports side-view sessions as "model not reliable for this view". See MODEL_LIMITATIONS.md.
 RELIABLE_VIEWS = ('front',)
+
+# Owner's review of Phase 5 (2026-12-10): NOT approved as the final classifier. Kept as an
+# experimental session-level baseline for comparison with a future rep-level model.
+MODEL_STATUS = 'experimental-baseline'
+MODEL_STATUS_NOTE = ('Session-level baseline trained on video-level labels only (test accuracy 0.62 on 13 sessions). '
+                     'Not approved as MoveGuard AI\'s final movement classifier. Kept for comparison.')

@@ -1,0 +1,31 @@
+fault,measurement,measurement_meaning,value,end_of_range,rep_uid,participant_id,video_id,view,start_s,end_s
+knees_inward,knee_inward_max,larger left/right knee-inward movement vs standing (hip widths),-0.477,low,subject_006_squat_good_front_m08,subject_006,subject_006_squat_good_front,front,13.53,14.13
+knees_inward,knee_inward_max,larger left/right knee-inward movement vs standing (hip widths),-0.208,low,subject_020_squat_good_front_m15,subject_020,subject_020_squat_good_front,front,28.13,29.27
+knees_inward,knee_inward_max,larger left/right knee-inward movement vs standing (hip widths),-0.203,low,subject_006_squat_good_front_m15,subject_006,subject_006_squat_good_front,front,25.0,25.73
+knees_inward,knee_inward_max,larger left/right knee-inward movement vs standing (hip widths),1.936,high,subject_022_squat_good_front_m11,subject_022,subject_022_squat_good_front,front,21.07,22.27
+knees_inward,knee_inward_max,larger left/right knee-inward movement vs standing (hip widths),2.287,high,subject_007_squat_bad_front_m07,subject_007,subject_007_squat_bad_front,front,10.93,11.6
+knees_inward,knee_inward_max,larger left/right knee-inward movement vs standing (hip widths),5.757,high,subject_004_squat_bad_front_m09,subject_004,subject_004_squat_bad_front,front,22.73,24.07
+insufficient_depth,max_hip_below_knee,hip height vs knee at the deepest point (leg lengths; >= 0 = hip at or below knee),-0.484,low,subject_022_squat_bad_side_m05,subject_022,subject_022_squat_bad_side,side,7.87,8.47
+insufficient_depth,max_hip_below_knee,hip height vs knee at the deepest point (leg lengths; >= 0 = hip at or below knee),-0.418,low,subject_012_squat_bad_side_m16,subject_012,subject_012_squat_bad_side,side,27.2,27.87
+insufficient_depth,max_hip_below_knee,hip height vs knee at the deepest point (leg lengths; >= 0 = hip at or below knee),-0.415,low,subject_012_squat_bad_side_m13,subject_012,subject_012_squat_bad_side,side,21.73,22.47
+insufficient_depth,max_hip_below_knee,hip height vs knee at the deepest point (leg lengths; >= 0 = hip at or below knee),0.255,high,subject_003_squat_bad_side_m03,subject_003,subject_003_squat_bad_side,side,3.87,4.87
+insufficient_depth,max_hip_below_knee,hip height vs knee at the deepest point (leg lengths; >= 0 = hip at or below knee),0.446,high,subject_012_squat_bad_side_m10,subject_012,subject_012_squat_bad_side,side,15.6,16.8
+insufficient_depth,max_hip_below_knee,hip height vs knee at the deepest point (leg lengths; >= 0 = hip at or below knee),0.61,high,subject_003_squat_bad_side_m12,subject_003,subject_003_squat_bad_side,side,26.2,27.27
+trunk_lean,max_trunk_lean,largest trunk lean from vertical (degrees),7.452,low,subject_017_squat_bad_side_m06,subject_017,subject_017_squat_bad_side,side,11.33,12.87
+trunk_lean,max_trunk_lean,largest trunk lean from vertical (degrees),7.512,low,subject_017_squat_good_side_m04,subject_017,subject_017_squat_good_side,side,6.67,7.8
+trunk_lean,max_trunk_lean,largest trunk lean from vertical (degrees),9.618,low,subject_017_squat_good_side_m02,subject_017,subject_017_squat_good_side,side,2.73,4.0
+trunk_lean,max_trunk_lean,largest trunk lean from vertical (degrees),151.332,high,subject_003_squat_good_side_m10,subject_003,subject_003_squat_good_side,side,16.47,17.67
+trunk_lean,max_trunk_lean,largest trunk lean from vertical (degrees),153.816,high,subject_003_squat_good_side_m09,subject_003,subject_003_squat_good_side,side,14.93,16.33
+trunk_lean,max_trunk_lean,largest trunk lean from vertical (degrees),173.721,high,subject_012_squat_bad_side_m10,subject_012,subject_012_squat_bad_side,side,15.6,16.8
+heel_lift,heel_lift,heel rise vs standing (leg lengths),-0.196,low,subject_022_squat_bad_side_m05,subject_022,subject_022_squat_bad_side,side,7.87,8.47
+heel_lift,heel_lift,heel rise vs standing (leg lengths),-0.17,low,subject_007_squat_bad_side_m05,subject_007,subject_007_squat_bad_side,side,12.0,13.13
+heel_lift,heel_lift,heel rise vs standing (leg lengths),-0.158,low,subject_018_squat_good_side_m01,subject_018,subject_018_squat_good_side,side,0.2,0.93
+heel_lift,heel_lift,heel rise vs standing (leg lengths),0.371,high,subject_024_squat_bad_side_m04,subject_024,subject_024_squat_bad_side,side,8.93,10.13
+heel_lift,heel_lift,heel rise vs standing (leg lengths),0.443,high,subject_024_squat_bad_side_m11,subject_024,subject_024_squat_bad_side,side,27.33,28.53
+heel_lift,heel_lift,heel rise vs standing (leg lengths),1.234,high,subject_012_squat_bad_side_m10,subject_012,subject_012_squat_bad_side,side,15.6,16.8
+lr_asymmetry,knee_angle_lr_diff,left/right difference of the smallest knee angle (degrees),0.032,low,subject_010_squat_bad_front_m01,subject_010,subject_010_squat_bad_front,front,0.27,1.4
+lr_asymmetry,knee_angle_lr_diff,left/right difference of the smallest knee angle (degrees),0.039,low,subject_026_squat_bad_front_m04,subject_026,subject_026_squat_bad_front,front,6.0,7.47
+lr_asymmetry,knee_angle_lr_diff,left/right difference of the smallest knee angle (degrees),0.215,low,subject_020_squat_good_front_m11,subject_020,subject_020_squat_good_front,front,19.93,21.13
+lr_asymmetry,knee_angle_lr_diff,left/right difference of the smallest knee angle (degrees),30.76,high,subject_022_squat_good_front_m06,subject_022,subject_022_squat_good_front,front,11.67,12.8
+lr_asymmetry,knee_angle_lr_diff,left/right difference of the smallest knee angle (degrees),52.422,high,subject_022_squat_good_front_m04,subject_022,subject_022_squat_good_front,front,7.8,8.93
+lr_asymmetry,knee_angle_lr_diff,left/right difference of the smallest knee angle (degrees),144.707,high,subject_007_squat_bad_front_m01,subject_007,subject_007_squat_bad_front,front,0.53,1.73

@@ -35,7 +35,7 @@ from sklearn.preprocessing import StandardScaler
 
 from . import evaluate as ev
 from .config import (CHECKPOINTS, COMPLEXITY_MARGIN, CV_FOLDS, EVAL_DIR, FEATURE_NAMES, FEATURES, IDENTIFIER_COLUMNS, MODEL_NAME,
-                     MODEL_VERSION, PLOTS_DIR, PROCESSED, PRODUCTION, RULE_SESSION_SHARE, SEED)
+                     MODEL_STATUS, MODEL_STATUS_NOTE, MODEL_VERSION, PLOTS_DIR, PROCESSED, PRODUCTION, RULE_SESSION_SHARE, SEED)
 from .features import reps_by_video, rule_flag_share
 
 CV_REPEATS = 10
@@ -221,7 +221,7 @@ def main() -> int:
         'selected': selected, 'selection_reason': reason, 'target': 'session-level squat form (good/bad), front or side view',
         'positive_class': 'bad', 'feature_names': FEATURE_NAMES, 'sklearn_version': sklearn.__version__,
         'training_data': {'dataset': 'Mendeley kgbb3yn47p v3 (CC BY 4.0)', 'fit_on': 'train+val', 'counts': counts},
-        'checkpoint_stamp': stamp,
+        'checkpoint_stamp': stamp, 'status': MODEL_STATUS, 'status_note': MODEL_STATUS_NOTE,
     }
     (PRODUCTION / 'model_card.json').write_text(json.dumps(card, indent=2), encoding='utf-8')
 

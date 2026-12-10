@@ -55,5 +55,7 @@
       }
     }
   },
-  "checkpoint_stamp": "20261210T034213Z"
+  "checkpoint_stamp": "20261210T034213Z",
+  "status": "experimental-baseline",
+  "status_note": "Session-level baseline trained on video-level labels only (test accuracy 0.62 on 13 sessions). Not approved as MoveGuard AI's final movement classifier. Kept for comparison."
 }
