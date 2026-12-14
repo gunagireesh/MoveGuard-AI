@@ -19,3 +19,11 @@ createRoot(document.getElementById('root')!).render(
     </BrowserRouter>
   </StrictMode>,
 )
+
+// Installable app (PWA): the service worker is registered only in production builds,
+// so it never interferes with the dev server.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err: unknown) => console.warn('[pwa] Service worker not registered', err))
+  })
+}

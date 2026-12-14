@@ -1,5 +1,5 @@
 import type { LiveSnapshot, SessionSummary } from '../squat/analyzer'
-import type { DepthCategory } from '../squat/observations'
+import type { DepthCategory, RepRecord } from '../squat/observations'
 import type { TargetDepth } from '../profile/profileStore'
 
 /**
@@ -24,10 +24,17 @@ export interface WorkoutContext {
   hipAngleDeg: number | null
   trunkLeanDeg: number | null
   targetDepth: TargetDepth
-  lastRep: { index: number; depthCategory: DepthCategory | null; observations: string[] } | null
+  /** Last counted rep: depth (side view), its smallest knee / hip angle, and rule observations. */
+  lastRep: { index: number; depthCategory: DepthCategory | null; minKneeDeg: { left: number | null; right: number | null } | null; minHipDeg: number | null; observations: string[] } | null
   /** Finished session: observations and how many counted reps showed them. */
   sessionObservations: { text: string; reps: number }[]
   limitations: string[]
+}
+
+function repInfo(rep: RepRecord): NonNullable<WorkoutContext['lastRep']> {
+  const side = rep.side
+  const knee = rep.front ? { left: r(rep.front.minKneeAngle.left), right: r(rep.front.minKneeAngle.right) } : side ? { left: side.side === 'left' ? r(side.minKneeAngle) : null, right: side.side === 'right' ? r(side.minKneeAngle) : null } : null
+  return { index: rep.index, depthCategory: side?.depthCategory ?? null, minKneeDeg: knee, minHipDeg: r(side?.minHipAngle), observations: rep.observations.map((o) => o.text) }
 }
 
 const r = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? null : Math.round(v))
@@ -73,7 +80,7 @@ export function contextFromLive(live: LiveSnapshot, targetReps: number, targetDe
     kneeAngleDeg: { left: r(live.kneeAngle.left), right: r(live.kneeAngle.right), kind: live.view === 'front' ? 'front-plane-2d' : 'side-flexion' },
     hipAngleDeg: r(live.hipAngle),
     trunkLeanDeg: r(live.trunkLean),
-    lastRep: last ? { index: last.index, depthCategory: last.side?.depthCategory ?? null, observations: last.observations.map((o) => o.text) } : null,
+    lastRep: last ? repInfo(last) : null,
   }
 }
 
@@ -91,7 +98,7 @@ export function contextFromSummary(s: SessionSummary, targetReps: number, target
     kneeAngleDeg: { left: r(s.avgKneeAngle.left), right: r(s.avgKneeAngle.right), kind: s.kneeAngleKind === 'front-plane' ? 'front-plane-2d' : 'side-flexion' },
     hipAngleDeg: r(s.avgHipAngle),
     trunkLeanDeg: r(s.avgMaxTrunkLean),
-    lastRep: last ? { index: last.index, depthCategory: last.side?.depthCategory ?? null, observations: last.observations.map((o) => o.text) } : null,
+    lastRep: last ? repInfo(last) : null,
     sessionObservations: s.deviations.map((d) => ({ text: d.text, reps: d.reps })),
     limitations: s.limitations.slice(0, 6),
   }

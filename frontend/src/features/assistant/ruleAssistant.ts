@@ -115,6 +115,10 @@ function knee(c: WorkoutContext): string {
   const fmt = (v: number | null) => (v === null ? 'not measured' : `${v}°`)
   const label = c.source === 'live-session' ? 'Current knee angle' : 'Average smallest knee angle per rep'
   let out = `${label}: left ${fmt(left)}, right ${fmt(right)}.`
+  const lk = c.lastRep?.minKneeDeg
+  if (c.source === 'live-session' && left === null && right === null && lk && (lk.left !== null || lk.right !== null)) {
+    out = `The knee angle is not measurable at this moment. In your last counted rep (rep ${c.lastRep!.index}) the smallest knee angle was left ${fmt(lk.left)}, right ${fmt(lk.right)}.`
+  }
   if (kind === 'front-plane-2d') out += ' In Front view these are 2D front-plane angles, not true knee bend, so use them to compare left and right rather than to judge depth.'
   else out += ' In Side view only the side nearest the camera is measured. A smaller angle means more knee bend.'
   const kneeObs = [...(c.lastRep?.observations ?? []), ...c.sessionObservations.map((o) => o.text)].filter((t) => /knee/i.test(t))

@@ -50,6 +50,26 @@ What works now:
 
 Not built yet: the backend, a saved session history and Adaption-generated feedback text. The app shows empty states instead of fake results.
 
+## Running the app with the assistant and emergency features (2026-12-14)
+
+Two terminals (Windows PowerShell):
+
+```powershell
+cd C:\Users\HP\Projects\MoveGuard-AI\backend
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+$env:MOVEGUARD_SMS_PROVIDER = "mock"   # test mode: no SMS is ever sent
+.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+```powershell
+cd C:\Users\HP\Projects\MoveGuard-AI\frontend
+npm run dev        # http://localhost:5173  (or npm run dev:phone for HTTPS on a phone)
+```
+
+Without the backend the app still works: the assistant answers from built-in rules and alerts fall back to a pre-filled SMS.
+To enable Claude, put `ANTHROPIC_API_KEY=...` in `backend\.env` (git-ignored). See `backend/README.md` and `docs/ASSISTANT_AND_EMERGENCY.md`.
+
 ## Folder structure
 
 ```

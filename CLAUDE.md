@@ -23,6 +23,9 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
 - Dataset pipeline: see `ml/README.md`. Python 3.13 venv at `ml/.venv` (`ml\.venv\Scripts\python`). Python tests: `ml\.venv\Scripts\python -m unittest discover -s ml\tests -v`.
 - Phase 5 model: `ml\.venv\Scripts\python -m training.preprocess`, then `training.train`, `training.export_model`, `training.evaluate` (run from the project root). Tests: `ml\.venv\Scripts\python -m unittest discover -s training\tests -t .`. Guide: `docs/MODEL_USAGE_GUIDE.md`.
 - Backups: `python tools/backup_project.py --name <name>` writes `backups/<name>/` and a verified ZIP.
+- Backend (FastAPI, `backend/`, own venv `backend\.venv`): `.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000`;
+  tests `.venv\Scripts\python -m unittest discover -s tests -v`. Vite proxies `/api` to it. Config in `backend/.env` (git-ignored, see `.env.example`).
+  For local testing use `MOVEGUARD_SMS_PROVIDER=mock` (never sends; codes appear in the server log).
 
 ## Completed phases
 
@@ -83,6 +86,13 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
   without a real review). Results page shows the last session from sessionStorage (tab only). Adaption: `adaption/` schema + 9 hand-written drafts,
   all `pending_human_review`; export script exports approved rows only and never uploads. Do NOT start Phase 6B (Adaption training) or Phase 7 before approval.
 
+- **Assistant + emergency expansion (2026-12-14): built and tested in a browser with a fake camera and mock SMS; WAITING FOR OWNER REVIEW and a real-phone test.**
+  Checkpoint tag `pre-feature-expansion-checkpoint`. Details: `docs/ASSISTANT_AND_EMERGENCY.md`.
+  Assistant (Claude via backend, rule-based fallback, labelled answers, red-flag safety message), Safety & Settings page (contact, consents,
+  SMS-code verification, practice runs, emergency history), SOS + check-in + help screen (tel:112 / tel:108, alerts only to verified numbers via
+  server SMS, else a pre-filled SMS), experimental unvalidated possible-fall heuristic (opens the check-in only), history with CSV / print,
+  target reps, rest timer, voice coaching, onboarding, PWA. Real Claude and real Twilio were NOT tested (no credentials).
+
 ## Where things are
 
 - `ml/scripts/01..07_*.py`: dataset pipeline; `ml/scripts/squat_features.py` is the Python port of the app's squat maths. Keep the two in sync (parity test: `frontend/parity/parity.test.ts`).
@@ -109,9 +119,16 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
 3. A real-camera test of the Phase 6A results dashboard (Camera page summary and Results page), including the experimental model section.
 3a. Phase 6A review by the owner; professional review of the exercise library; human review of the Adaption drafts. Then (only on approval) Phase 6B.
 4. Phase 6B (only after approval): Adaption for feedback text (see `adaption/README.md`). Later: Phase 7, FastAPI backend (`backend/`).
-5. Later: a saved session history on Results and the Dashboard (now only the last session, in the current browser tab).
+5. Done 2026-12-14: session history on Results and Dashboard (localStorage, this device).
+6. Owner review of the assistant and emergency features; real-phone test (camera over HTTPS, tel:/sms: links, location, SOS); configure
+   `ANTHROPIC_API_KEY` and test the AI path; choose an SMS provider (DLT registration for India) before any real alerts.
+7. Collect consented fall-like and floor-exercise recordings before trusting or tuning the possible-fall heuristic.
 
 ## Known issues and limitations
+
+- Possible-fall heuristic is unvalidated (synthetic tests + one squat video only). Misses falls toward/away from the camera; floor exercises can trigger it.
+- Contact data and history are in localStorage, not encrypted by the app. No user accounts: one profile per browser.
+- In the fake-camera run, a side-view rep showed "Torso leaned forward ... up to 169° from vertical" (Phase 3 trunk-lean observation on a badly tracked frame; pre-existing, not changed).
 
 - Phase 6A feedback thresholds are the Phase 3 starting values, not validated on verified rep labels. Near-threshold results vary between runs (shown as occasional/borderline).
 - Exercise library and Adaption drafts are unreviewed: no professional has approved them.

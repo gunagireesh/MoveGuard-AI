@@ -91,7 +91,8 @@ export default function EmergencyProvider({ children }: { children: ReactNode })
   const openHelp = useCallback((reason: EmergencyReason, opts: { practice?: boolean; eventTime?: string; prior?: string[] } = {}) => {
     const profile = getProfile()
     const practice = opts.practice ?? false
-    if (!practice) workout.current?.stop()
+    const hadWorkout = !practice && workout.current !== null
+    if (hadWorkout) workout.current?.stop()
     const canNotify = profile.contact !== null && profile.consents.contactInEmergency
     let autoNotify: 'grace' | 'run' | 'off' = 'off'
     if (canNotify) {
@@ -100,7 +101,7 @@ export default function EmergencyProvider({ children }: { children: ReactNode })
       else autoNotify = profile.consents.autoNotifyOnNoResponse ? 'run' : 'off'
     }
     const eventTime = opts.eventTime ?? formatEventTime(new Date())
-    const actions = [...(opts.prior ?? []), practice ? 'Practice run: nothing is sent and no workout is stopped' : 'Workout stopped', 'Emergency screen opened']
+    const actions = [...(opts.prior ?? []), ...(practice ? ['Practice run: nothing is sent and no workout is stopped'] : hadWorkout ? ['Workout stopped (if one was running)'] : []), 'Emergency screen opened']
     if (!canNotify) actions.push(profile.contact ? 'Contact not alerted: you have not allowed contact notification' : 'Contact not alerted: no emergency contact saved')
     else if (autoNotify === 'off') actions.push('Contact not alerted automatically: automatic alerts on no response are off in Safety settings')
     setScreen({
@@ -182,6 +183,17 @@ export default function EmergencyProvider({ children }: { children: ReactNode })
     }
     setScreen({ kind: 'idle' })
   }, [])
+
+  // Development builds only: lets a tester start a REAL (non-practice) check-in without falling,
+  // to test the no-response path against the mock SMS server. Not present in production builds.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    const w = window as unknown as { __moveguardTest?: { startCheckIn: typeof startCheckIn } }
+    w.__moveguardTest = { startCheckIn }
+    return () => {
+      delete w.__moveguardTest
+    }
+  }, [startCheckIn])
 
   const registerWorkout = useCallback((ctrl: WorkoutControl | null) => {
     workout.current = ctrl

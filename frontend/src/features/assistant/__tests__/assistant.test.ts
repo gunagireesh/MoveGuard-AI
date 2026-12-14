@@ -19,7 +19,7 @@ function live(over: Partial<WorkoutContext> = {}): WorkoutContext {
     kneeAngleDeg: { left: 95, right: null, kind: 'side-flexion' },
     hipAngleDeg: 80,
     trunkLeanDeg: 30,
-    lastRep: { index: 8, depthCategory: 'above-parallel', observations: [] },
+    lastRep: { index: 8, depthCategory: 'above-parallel', minKneeDeg: { left: 92, right: null }, minHipDeg: 75, observations: [] },
     ...over,
   }
 }
@@ -49,7 +49,7 @@ describe('rule-based assistant uses only measured context', () => {
   })
   it('compares depth with the configured target, side view only', () => {
     expect(ruleAnswer('How was my depth?', live({ targetDepth: 'parallel-or-below' }))).toMatch(/shallower than your configured target/)
-    expect(ruleAnswer('How was my depth?', live({ targetDepth: 'near-parallel', lastRep: { index: 3, depthCategory: 'parallel-or-below', observations: [] } }))).toMatch(/meets your configured target/)
+    expect(ruleAnswer('How was my depth?', live({ targetDepth: 'near-parallel', lastRep: { index: 3, depthCategory: 'parallel-or-below', minKneeDeg: null, minHipDeg: null, observations: [] } }))).toMatch(/meets your configured target/)
     expect(ruleAnswer('How was my depth?', live({ view: 'front' }))).toMatch(/only measured in Side view/)
   })
   it('flags unstable tracking with the measured issue', () => {
@@ -67,6 +67,11 @@ describe('rule-based assistant uses only measured context', () => {
     const a = ruleAnswer('What is my knee angle?', live({ view: 'front', kneeAngleDeg: { left: 150, right: 148, kind: 'front-plane-2d' } }))
     expect(a).toContain('left 150°')
     expect(a).toMatch(/2D front-plane/)
+  })
+  it('uses the last rep when the current knee angle is not measurable', () => {
+    const a = ruleAnswer('What is my knee angle?', live({ kneeAngleDeg: { left: null, right: null, kind: 'side-flexion' } }))
+    expect(a).toMatch(/not measurable at this moment/)
+    expect(a).toContain('left 92°')
   })
   it('gives general advice and suggests rest when tired', () => {
     expect(detectIntent('How do I do a squat?')).toBe('how-to-squat')

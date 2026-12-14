@@ -127,7 +127,7 @@ export default function CameraAssessment() {
   }
 
   return (
-    <div className="page">
+    <div className="page page--fab">
       <PageHeader
         eyebrow="Camera Assessment"
         title="Live squat analysis"
