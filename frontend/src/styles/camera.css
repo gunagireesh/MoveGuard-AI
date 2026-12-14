@@ -339,7 +339,7 @@
   .viewport__stage { max-height: 68vh; }
   .camera-controls__buttons .btn { flex: 1 1 auto; }
   .camera-controls__options { flex-direction: column; align-items: stretch; }
-  .select { max-width: none; width: 100%; }
+  .select { max-width: none; width: 100%; font-size: 1rem; } /* 16px avoids iOS Safari zooming in on focus */
   .segmented { display: flex; }
   .segmented__option { flex: 1; }
 }

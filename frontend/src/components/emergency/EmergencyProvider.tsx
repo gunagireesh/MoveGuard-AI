@@ -27,19 +27,38 @@ export type Screen =
       actions: string[]
     }
 
+// One shared audio context. iOS Safari keeps a context "suspended" unless it is resumed during a tap,
+// so it is unlocked on the user's first touch; a check-in started later by a timer can then still beep.
+let sharedAudio: AudioContext | null = null
+function getAudio(): AudioContext | null {
+  if (sharedAudio) return sharedAudio
+  const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  if (!Ctx) return null
+  sharedAudio = new Ctx()
+  return sharedAudio
+}
+function unlockAudio() {
+  try {
+    const ctx = getAudio()
+    if (ctx && ctx.state === 'suspended') void ctx.resume()
+  } catch {
+    // audio not available: the screen still works
+  }
+}
+
 function beep() {
   try {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (!Ctx) return
-    const ctx = new Ctx()
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.frequency.value = 880
-    gain.gain.value = 0.15
-    osc.connect(gain).connect(ctx.destination)
-    osc.start()
-    osc.stop(ctx.currentTime + 0.18)
-    osc.onended = () => void ctx.close()
+    const ctx = getAudio()
+    if (ctx) {
+      if (ctx.state === 'suspended') void ctx.resume()
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.frequency.value = 880
+      gain.gain.value = 0.15
+      osc.connect(gain).connect(ctx.destination)
+      osc.start()
+      osc.stop(ctx.currentTime + 0.18)
+    }
   } catch {
     // audio blocked: the screen is still shown
   }
@@ -51,6 +70,14 @@ function beep() {
 }
 
 export default function EmergencyProvider({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    window.addEventListener('pointerdown', unlockAudio, { passive: true })
+    window.addEventListener('keydown', unlockAudio)
+    return () => {
+      window.removeEventListener('pointerdown', unlockAudio)
+      window.removeEventListener('keydown', unlockAudio)
+    }
+  }, [])
   const [screen, setScreen] = useState<Screen>({ kind: 'idle' })
   const [now, setNow] = useState(() => Date.now())
   const workout = useRef<WorkoutControl | null>(null)

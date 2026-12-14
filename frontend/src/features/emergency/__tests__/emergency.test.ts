@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { buildEmergencyMessage, formatEventTime, smsLink, telLink, EMERGENCY_NUMBERS } from '../emergencyMessage'
+import { buildEmergencyMessage, formatEventTime, isAppleMobile, smsLink, telLink, EMERGENCY_NUMBERS } from '../emergencyMessage'
 import { notifyContact } from '../notify'
 import { DEFAULT_PROFILE, type Profile } from '../../profile/profileStore'
 import type { BackendStatus } from '../../../lib/api'
@@ -44,7 +44,15 @@ describe('emergency message', () => {
   })
   it('builds the right phone links', () => {
     expect(EMERGENCY_NUMBERS.map((n) => telLink(n.number))).toEqual(['tel:112', 'tel:108'])
-    expect(smsLink(TEST_PHONE, 'a b&c')).toBe('sms:+919000000001?body=a%20b%26c')
+    expect(smsLink(TEST_PHONE, 'a b&c', false)).toBe('sms:+919000000001?body=a%20b%26c')
+    expect(smsLink(TEST_PHONE, 'a b&c', true)).toBe('sms:+919000000001&body=a%20b%26c')
+  })
+  it('detects iPhone and iPad (including iPadOS desktop mode) for the SMS link format', () => {
+    expect(isAppleMobile({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', maxTouchPoints: 5 })).toBe(true)
+    expect(isAppleMobile({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', maxTouchPoints: 5 })).toBe(true)
+    expect(isAppleMobile({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', maxTouchPoints: 0 })).toBe(false)
+    expect(isAppleMobile({ userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8)', maxTouchPoints: 5 })).toBe(false)
+    expect(isAppleMobile(undefined)).toBe(false)
   })
   it('formats the event time with a UTC offset the server accepts', () => {
     expect(formatEventTime(new Date())).toMatch(/^\d{1,2} \w{3,4} \d{4}, \d{2}:\d{2} \(UTC[+-]\d{2}:\d{2}\)$/)

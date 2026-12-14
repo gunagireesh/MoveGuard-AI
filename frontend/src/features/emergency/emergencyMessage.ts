@@ -34,9 +34,19 @@ export function buildEmergencyMessage(userName: string, reason: EmergencyReason,
   return lines.join(' ')
 }
 
-/** sms: link that opens the phone's SMS app with the text filled in. The user must press Send. */
-export function smsLink(phone: string, body: string): string {
-  return `sms:${phone}?body=${encodeURIComponent(body)}`
+/** True on iPhone / iPad (iPadOS reports a Mac user agent, so touch support is checked too). */
+export function isAppleMobile(nav: { userAgent?: string; maxTouchPoints?: number } | undefined = typeof navigator === 'undefined' ? undefined : navigator): boolean {
+  if (!nav?.userAgent) return false
+  if (/iPhone|iPad|iPod/i.test(nav.userAgent)) return true
+  return /Macintosh/i.test(nav.userAgent) && (nav.maxTouchPoints ?? 0) > 1
+}
+
+/**
+ * sms: link that opens the phone's SMS app with the text filled in. The user must press Send.
+ * Android expects `?body=`; iOS Messages expects `&body=` (with `?body=` it may put the text in the To field).
+ */
+export function smsLink(phone: string, body: string, ios: boolean = isAppleMobile()): string {
+  return `sms:${phone}${ios ? '&' : '?'}body=${encodeURIComponent(body)}`
 }
 
 export const EMERGENCY_NUMBERS = [
