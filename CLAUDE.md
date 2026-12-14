@@ -148,3 +148,7 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
 - In this dataset, heels and ankles are often below the 0.5 visibility threshold in front view, so the app's full-body check (which requires heels) rejects many frames. Consider relaxing it after review.
 - Diagonal videos are not analysed by the app; only their landmarks, rep timing and depth are kept.
 - The browser smoke test used Chrome's fake camera (no person), so it checks the wiring only, not the measurements.
+- **Final mobile QA and team handoff (2026-12-14):** tag `pre-handoff-qa-checkpoint`, then iOS fixes from code review (sms `&body=` on iOS,
+  audio unlock for the check-in beep, 16 px camera select on phones, Apple PWA meta). Not yet re-tested on an iPhone. Owner said most
+  features appear to work on iPhone; details not recorded. Handoff, Android/Capacitor plan and team tasks: `docs/TEAM_HANDOFF.md`.
+  Frontend 136 tests, lint 0, build OK; backend 23 tests OK.
