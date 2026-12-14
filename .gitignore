@@ -12,3 +12,6 @@ data/extracted/
 data/processed/
 backups/
 *.part
+
+# Backend: generated server secret and local data
+backend/data/

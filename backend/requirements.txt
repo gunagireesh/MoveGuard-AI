@@ -1,0 +1,5 @@
+# MoveGuard AI backend (FastAPI). Install: python -m venv .venv && .venv\Scripts\python -m pip install -r requirements.txt
+fastapi>=0.168
+uvicorn[standard]>=0.56
+anthropic>=2.20
+httpx>=0.29

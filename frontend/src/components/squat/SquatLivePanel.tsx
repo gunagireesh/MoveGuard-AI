@@ -14,6 +14,10 @@ interface Props {
   bodyFull: boolean
   onStart: () => void
   onFinish: () => void
+  /** Target repetitions for this set (optional). */
+  targetReps?: number | null
+  /** Analysis paused for a safety check-in. */
+  paused?: boolean
 }
 
 function Metric({ label, value, note }: { label: string; value: string; note?: string }) {
@@ -27,7 +31,7 @@ function Metric({ label, value, note }: { label: string; value: string; note?: s
 }
 
 /** Live squat dashboard. Every number comes from the current session's real landmarks; "—" means not measured. */
-export default function SquatLivePanel({ view, running, live, canStart, bodyFull, onStart, onFinish }: Props) {
+export default function SquatLivePanel({ view, running, live, canStart, bodyFull, onStart, onFinish, targetReps = null, paused = false }: Props) {
   if (!running || !live) {
     return (
       <div className="squat-start">
@@ -55,7 +59,11 @@ export default function SquatLivePanel({ view, running, live, canStart, bodyFull
   return (
     <div className="squat-live">
       <div className="metric-grid">
-        <Metric label="Repetitions" value={String(live.reps)} note={live.shallowAttempts > 0 ? `${live.shallowAttempts} too shallow to count` : undefined} />
+        <Metric
+          label="Repetitions"
+          value={targetReps ? `${live.reps} / ${targetReps}` : String(live.reps)}
+          note={[targetReps ? (live.reps >= targetReps ? 'Target reached' : `${targetReps - live.reps} to go`) : null, live.shallowAttempts > 0 ? `${live.shallowAttempts} too shallow to count` : null].filter(Boolean).join(' · ') || undefined}
+        />
         <Metric label="Movement phase" value={PHASE_LABEL[live.phase]} note={live.depth !== null ? `Hip lowered ${formatPercent(live.depth)}` : undefined} />
         <Metric label="Left knee angle" value={formatAngle(live.kneeAngle.left)} note={farSide('left')} />
         <Metric label="Right knee angle" value={formatAngle(live.kneeAngle.right)} note={farSide('right')} />
@@ -68,6 +76,18 @@ export default function SquatLivePanel({ view, running, live, canStart, bodyFull
           <p className="metric__note">{formatPercent(live.trackedShare)} of the session tracked</p>
         </div>
       </div>
+
+      {paused && (
+        <p className="squat-live__warning" role="status">
+          Paused for a safety check-in. Measurements resume when you answer &quot;I&apos;m okay&quot;.
+        </p>
+      )}
+
+      {targetReps !== null && live.reps >= targetReps && (
+        <p className="squat-live__done" role="status">
+          You reached your target of {targetReps} reps. Finish the session and take a rest.
+        </p>
+      )}
 
       {live.qualityIssues.length > 0 && (
         <p className="squat-live__warning" role="status">

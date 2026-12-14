@@ -1,0 +1,49 @@
+import { apiPost } from '../../lib/api'
+import type { WorkoutContext } from './context'
+import { ruleAnswer } from './ruleAssistant'
+import { hasRedFlag, SAFETY_MESSAGE } from './safety'
+
+export type AnswerSource = 'ai' | 'rule' | 'safety'
+
+export interface ChatTurn {
+  role: 'user' | 'assistant'
+  content: string
+  source?: AnswerSource
+  model?: string | null
+  note?: string
+}
+
+export interface Answer {
+  source: AnswerSource
+  text: string
+  model?: string | null
+  /** Why the rule-based fallback was used, when AI was expected. */
+  note?: string
+}
+
+interface ServerAnswer {
+  source?: 'ai' | 'safety'
+  text?: string
+  model?: string | null
+  code?: string
+}
+
+/**
+ * Answers a question:
+ * 1. Red flags (pain, dizziness, breathing difficulty...) always get the fixed safety message.
+ * 2. If the server reports an AI provider, ask it, with structured workout numbers if the user allows.
+ * 3. Otherwise, or on any failure, answer with the built-in rules (and say so).
+ */
+export async function askAssistant(history: ChatTurn[], question: string, context: WorkoutContext, opts: { aiAvailable: boolean; shareWorkoutData: boolean }): Promise<Answer> {
+  if (hasRedFlag(question)) return { source: 'safety', text: SAFETY_MESSAGE }
+  if (!opts.aiAvailable) return { source: 'rule', text: ruleAnswer(question, context) }
+
+  const messages = [...history.filter((t) => t.source !== 'safety').map((t) => ({ role: t.role, content: t.content })), { role: 'user' as const, content: question }].slice(-12)
+  while (messages.length && messages[0].role !== 'user') messages.shift()
+  const res = await apiPost<ServerAnswer>('/api/assistant/chat', { messages, context: opts.shareWorkoutData ? context : null }, 45000)
+  if (res.ok && res.data?.text && (res.data.source === 'ai' || res.data.source === 'safety')) {
+    return { source: res.data.source, text: res.data.text, model: res.data.model ?? null }
+  }
+  const why = res.status === 0 ? 'the AI service could not be reached' : res.data?.code === 'ai_not_configured' ? 'no AI service is configured' : 'the AI service did not answer'
+  return { source: 'rule', text: ruleAnswer(question, context), note: `Answered by built-in rules because ${why}.` }
+}

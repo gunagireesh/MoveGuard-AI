@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Card from '../components/ui/Card'
 import PageHeader from '../components/ui/PageHeader'
 import Disclaimer from '../components/ui/Disclaimer'
@@ -13,6 +13,16 @@ import { useCamera } from '../hooks/useCamera'
 import { usePoseTracking } from '../hooks/usePoseTracking'
 import { useSquatSession } from '../hooks/useSquatSession'
 import type { CameraView } from '../features/pose/landmarks'
+import type { PoseFrame } from '../hooks/usePoseTracking'
+import AssistantDrawer from '../components/assistant/AssistantDrawer'
+import SOSButton from '../components/emergency/SOSButton'
+import RestTimer from '../components/workout/RestTimer'
+import WorkoutSettingsPanel from '../components/workout/WorkoutSettingsPanel'
+import { contextFromLive, contextFromSummary, emptyContext } from '../features/assistant/context'
+import { DistressDetector } from '../features/emergency/distressDetector'
+import { useEmergency } from '../features/emergency/emergencyContext'
+import { getProfile, updateSettings, useProfile } from '../features/profile/profileStore'
+import { speak } from '../features/voice/speech'
 
 export default function CameraAssessment() {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -20,15 +30,74 @@ export default function CameraAssessment() {
   const [view, setView] = useState<CameraView>('front')
   const [mirrorOverride, setMirrorOverride] = useState<boolean | null>(null)
 
+  const profile = useProfile()
+  const { settings } = profile
+  const emergency = useEmergency()
   const camera = useCamera()
-  const squat = useSquatSession(view)
+  const squat = useSquatSession(view, settings.targetReps)
+
+  // Experimental possible-fall check-in: runs on the same landmarks, only during a running session.
+  const detectorRef = useRef(new DistressDetector())
+  const detectRef = useRef({ on: false, start: emergency.startCheckIn })
+  const detectOn = squat.running && !squat.paused && !emergency.active && settings.distressDetection
+  useEffect(() => {
+    detectRef.current = { on: detectOn, start: emergency.startCheckIn }
+  }, [detectOn, emergency.startCheckIn])
+  const { handleFrame } = squat
+  const onFrame = useCallback(
+    (frame: PoseFrame) => {
+      handleFrame(frame)
+      const d = detectRef.current
+      if (!d.on) return
+      const ev = detectorRef.current.push(frame.landmarks, frame.timestamp, frame.width, frame.height)
+      if (ev) d.start(ev.detail)
+    },
+    [handleFrame],
+  )
+
   const pose = usePoseTracking({
     videoRef,
     canvasRef,
     active: camera.status === 'live' && camera.stream !== null,
     view,
-    onFrame: squat.handleFrame,
+    onFrame,
   })
+
+  // The emergency screen can pause, resume or stop this workout.
+  const { pause, resume, finish: finishSession } = squat
+  const { registerWorkout } = emergency
+  useEffect(() => {
+    registerWorkout({ pause, resume, stop: finishSession })
+    return () => registerWorkout(null)
+  }, [registerWorkout, pause, resume, finishSession])
+
+  // Voice coaching: speak each new rep and the target.
+  const reps = squat.live?.reps ?? 0
+  const lastSpoken = useRef(0)
+  useEffect(() => {
+    if (!squat.running) {
+      lastSpoken.current = 0
+      return
+    }
+    if (reps > lastSpoken.current) {
+      lastSpoken.current = reps
+      if (getProfile().settings.voiceCoaching) speak(reps === settings.targetReps ? `${reps}. Target reached. Well done.` : String(reps), { interrupt: true })
+    }
+  }, [reps, squat.running, settings.targetReps])
+
+  // Live data for the assistant. Read through refs so the chat sees the latest numbers.
+  const liveRef = useRef(squat.live)
+  const summaryRef = useRef(squat.summary)
+  useEffect(() => {
+    liveRef.current = squat.live
+    summaryRef.current = squat.summary
+  }, [squat.live, squat.summary])
+  const getContext = useCallback(() => {
+    const { targetReps, targetDepth } = getProfile().settings
+    if (liveRef.current) return contextFromLive(liveRef.current, targetReps, targetDepth)
+    if (summaryRef.current) return contextFromSummary(summaryRef.current, targetReps, targetDepth)
+    return emptyContext(targetReps, targetDepth)
+  }, [])
 
   const trackingLive = camera.status === 'live' && pose.modelStatus === 'ready'
 
@@ -41,6 +110,11 @@ export default function CameraAssessment() {
   // Selfie-style cameras are mirrored by default (feels natural); rear cameras are not.
   const mirrored = mirrorOverride ?? camera.facingMode !== 'environment'
   const activeLabel = camera.devices.find((d) => d.deviceId === camera.activeDeviceId)?.label
+
+  const startSession = () => {
+    detectorRef.current.reset()
+    squat.start()
+  }
 
   const start = (deviceId?: string) => {
     void pose.ensureModel() // load the model while the user answers the permission prompt
@@ -113,10 +187,21 @@ export default function CameraAssessment() {
           live={squat.live}
           canStart={trackingLive}
           bodyFull={pose.stats?.body.status === 'full'}
-          onStart={squat.start}
+          onStart={startSession}
           onFinish={squat.finish}
+          targetReps={settings.targetReps}
+          paused={squat.paused}
         />
       </Card>
+
+      <div className="grid grid--2">
+        <Card title="Workout settings" subtitle="Saved on this device">
+          <WorkoutSettingsPanel view={view} locked={squat.running} />
+        </Card>
+        <Card title="Rest timer" subtitle="Rest between sets">
+          <RestTimer defaultSeconds={settings.restSeconds} voice={settings.voiceCoaching} onChangeDefault={(s) => updateSettings({ restSeconds: s })} />
+        </Card>
+      </div>
 
       {squat.summary && (
         <Card title="Session summary" subtitle="Movement observations from this session, not a diagnosis">
@@ -134,6 +219,9 @@ export default function CameraAssessment() {
       </div>
 
       <Disclaimer compact />
+
+      <SOSButton />
+      <AssistantDrawer getContext={getContext} onEmergency={() => emergency.openHelp('manual_sos')} />
     </div>
   )
 }

@@ -8,6 +8,7 @@ import './styles/components.css'
 import './styles/camera.css'
 import './styles/squat.css'
 import './styles/feedback.css'
+import './styles/features.css'
 import './styles/responsive.css'
 import App from './App.tsx'
 

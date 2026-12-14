@@ -14,6 +14,11 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       strictPort: true,
       host: phone ? true : undefined,
+      // The FastAPI backend (backend/, port 8000) holds all secrets. The browser only calls /api on this origin.
+      proxy: { '/api': { target: 'http://127.0.0.1:8000', changeOrigin: false } },
+    },
+    preview: {
+      proxy: { '/api': { target: 'http://127.0.0.1:8000', changeOrigin: false } },
     },
   }
 })
