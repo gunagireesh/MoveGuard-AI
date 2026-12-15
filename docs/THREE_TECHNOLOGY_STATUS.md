@@ -1,6 +1,6 @@
 # Gemini, ElevenLabs and Adaption: status
 
-Date: 2026-12-15. Checkpoint before this work: tag `pre-three-tech-checkpoint`. Nothing was pushed.
+Date: 2026-12-15. Checkpoint before this work: tag `pre-three-tech-checkpoint`.
 
 | Technology | Status | Evidence |
 |---|---|---|
@@ -78,7 +78,7 @@ Lunges, planks, yoga and running are covered by the instructions given to Gemini
 - Gemini is instructed not to diagnose or invent numbers, but no code checks every sentence it writes.
 - The symptom filter is a word list and can miss unusual wording. This sprint added "chest feels tight", "can't catch my breath", "sharp pinch" and curly apostrophes.
 - No professional has reviewed the dataset or the advice.
-- `data/adaption/` is not committed. On another computer, copy the CSV over or the app runs without retrieval.
+- `data/adaption/` is not committed, because no person has approved its rows. On another computer, copy the CSV over or the app runs without retrieval.
 
 ## Run it
 

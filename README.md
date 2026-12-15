@@ -4,7 +4,7 @@ Phone-camera squat movement screening for **Unscripted '26, Track 04: Catching I
 
 MoveGuard AI gives **movement observations for education only**. It is not a medical device and does not diagnose injuries or conditions.
 
-## Current status: Phase 6A movement feedback, waiting for review
+## Current status: Gemini, ElevenLabs and Adaption integration, waiting for review
 
 What works now:
 
@@ -48,7 +48,9 @@ What works now:
   - The results screen separates **Measured**, **Rule-based feedback** and **Experimental ML**. The last session also appears on the Results page until the browser tab is closed.
   - Docs: [docs/FEEDBACK_ENGINE.md](docs/FEEDBACK_ENGINE.md), [docs/EXERCISE_LIBRARY.md](docs/EXERCISE_LIBRARY.md), [adaption/README.md](adaption/README.md) (Adaption preparation only, no training), [reports/phase6a/PHASE6A_TEST_REPORT.md](reports/phase6a/PHASE6A_TEST_REPORT.md).
 
-Not built yet: the backend, a saved session history and Adaption-generated feedback text. The app shows empty states instead of fake results.
+- **Assistant, emergency and history:** FastAPI backend (`backend/`), exercise assistant with a rule-based fallback, emergency contact, SOS and safety check-in, saved workout history with export, and an installable web app. See [docs/ASSISTANT_AND_EMERGENCY.md](docs/ASSISTANT_AND_EMERGENCY.md). Real SMS sending has not been tested.
+- **Gemini, ElevenLabs and Adaption:** Gemini answers assistant questions, ElevenLabs reads them aloud, and the server can add matching Adaption examples to the prompt (retrieval, not fine-tuning). See [docs/THREE_TECHNOLOGY_STATUS.md](docs/THREE_TECHNOLOGY_STATUS.md).
+  - The Adaption dataset is **not in this repository**: its rows have not been approved by a person. Without `data/adaption/moveguard_squat_coaching.csv` the assistant still works, with no Adaption examples.
 
 ## Running the app with the assistant and emergency features (2026-12-14)
 
@@ -68,7 +70,7 @@ npm run dev        # http://localhost:5173  (or npm run dev:phone for HTTPS on a
 ```
 
 Without the backend the app still works: the assistant answers from built-in rules and alerts fall back to a pre-filled SMS.
-To enable Claude, put `ANTHROPIC_API_KEY=...` in `backend\.env` (git-ignored). See `backend/README.md` and `docs/ASSISTANT_AND_EMERGENCY.md`. To use Google Gemini (preferred) and the ElevenLabs voice, see `docs/THREE_TECHNOLOGY_STATUS.md`.
+Copy `backend\.env.example` to `backend\.env` and fill in only the keys you use. To enable Claude, put `ANTHROPIC_API_KEY=...` in `backend\.env` (git-ignored). See `backend/README.md` and `docs/ASSISTANT_AND_EMERGENCY.md`. To use Google Gemini (preferred) and the ElevenLabs voice, see `docs/THREE_TECHNOLOGY_STATUS.md`.
 
 ## Folder structure
 
@@ -282,4 +284,6 @@ npm run dev:phone
 - **Phase 5 (done, kept as experimental baseline):** own session-level squat form model. See `docs/ML_MODEL_DOCUMENTATION.md`
 - **Phase 5B (postponed):** rep-level hand annotation calibration (`annotation/`)
 - **Phase 6A (done, waiting for review):** feedback engine, exercise library, results dashboard, Adaption preparation
-- **Later phases (need approval):** Phase 6B Adaption feedback text, Phase 7, FastAPI backend
+- **Assistant, emergency features and FastAPI backend (built, waiting for review)**
+- **Gemini, ElevenLabs and Adaption retrieval (built, waiting for review)**
+- **Later phases (need approval):** Phase 6B Adaption training for feedback text, Phase 7
