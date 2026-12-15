@@ -16,6 +16,8 @@ DATA_DIR = BACKEND_DIR / "data"
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_GEMINI_BACKUP_MODEL = "gemini-3.6-flash"
 DEFAULT_ELEVENLABS_MODEL = "eleven_flash_v2_5"
+# Flash v2.5 does not speak Telugu; Eleven v3 lists it.
+DEFAULT_ELEVENLABS_TELUGU_MODEL = "eleven_v3"
 
 
 def load_dotenv(path: Path = BACKEND_DIR / ".env") -> None:
@@ -53,6 +55,14 @@ class Settings:
     elevenlabs_api_key: str = field(default="", repr=False)
     elevenlabs_voice_id: str = ""
     elevenlabs_model_id: str = DEFAULT_ELEVENLABS_MODEL
+    elevenlabs_telugu_model_id: str = DEFAULT_ELEVENLABS_TELUGU_MODEL
+    supabase_url: str = ""
+    supabase_publishable_key: str = ""
+    supabase_secret_key: str = field(default="", repr=False)
+
+    @property
+    def accounts_configured(self) -> bool:
+        return bool(self.supabase_url and self.supabase_publishable_key)
 
     @property
     def ai_provider(self) -> str | None:
@@ -76,6 +86,7 @@ class Settings:
     def public_status(self) -> dict:
         provider = self.ai_provider
         return {
+            "accounts": {"required": self.accounts_configured, "can_delete": self.accounts_configured and bool(self.supabase_secret_key)},
             "ai": {"available": provider is not None, "provider": provider, "model": {"gemini": self.gemini_model, "anthropic": self.ai_model}.get(provider)},
             "voice": {"available": self.voice_configured, "provider": "elevenlabs" if self.voice_configured else None},
             "sms": {"available": self.sms_configured, "provider": self.sms_provider if self.sms_configured else None, "test_mode": self.sms_provider == "mock"},
@@ -117,4 +128,8 @@ def load_settings() -> Settings:
         elevenlabs_api_key=_env("ELEVENLABS_API_KEY"),
         elevenlabs_voice_id=_env("ELEVENLABS_VOICE_ID"),
         elevenlabs_model_id=_env("ELEVENLABS_MODEL_ID") or DEFAULT_ELEVENLABS_MODEL,
+        elevenlabs_telugu_model_id=_env("ELEVENLABS_TELUGU_MODEL_ID") or DEFAULT_ELEVENLABS_TELUGU_MODEL,
+        supabase_url=_env("SUPABASE_URL"),
+        supabase_publishable_key=_env("SUPABASE_PUBLISHABLE_KEY"),
+        supabase_secret_key=_env("SUPABASE_SECRET_KEY"),
     )

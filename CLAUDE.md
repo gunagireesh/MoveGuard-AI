@@ -93,6 +93,16 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
   server SMS, else a pre-filled SMS), experimental unvalidated possible-fall heuristic (opens the check-in only), history with CSV / print,
   target reps, rest timer, voice coaching, onboarding, PWA. Real Claude and real Twilio were NOT tested (no credentials).
 
+- **Platform upgrade (2026-12-15): built and tested locally, NOT COMMITTED. The owner said: do not commit to git until they say so.**
+  Checkpoint: local tag `pre-platform-upgrade-checkpoint` (5c34717) and `backups/MoveGuard_AI_Pre_Platform_Upgrade_2026-12-15/` + zip.
+  For this work the owner replaced "squat only" and "approve each phase first". Status of every feature: `docs/IMPLEMENTATION_STATUS.md`; code map: `docs/PRODUCT_ARCHITECTURE.md`.
+  Accounts need the owner's Supabase values (`docs/SUPABASE_SETUP.md`); only tested against the local stand-in in `frontend/test-server/`.
+  Not tested: real phones, real people in the six new exercises, hosted Supabase, real SMS. Not reviewed: translations, library.
+  Tests: 277 app, 50 backend, 9 browser (`npm run test:browser`); lint and build clean. Every new text key must be added to all four files in `src/i18n/`.
+  Replaced screens are in `backups/superseded_2026-12-15/`. `useSquatSession`, `SquatLivePanel` and the CameraAssessment, Results, Dashboard and Assistant pages named below no longer exist.
+- **Assistant JSON fix (2026-12-15, not committed):** the answer showed raw workout JSON (a fenced block the model wrote; the sanitizer kept it). Now workout data goes to Gemini as a separate internal part; a reply with code, JSON, prompt text or copied dataset text is rejected (next model, then the rules, never edited); rep counts are answered from the measurements. Tests: `backend/tests/test_assistant_output.py`, `frontend/src/features/assistant/__tests__/assistant.test.ts`.
+- Never add Claude as co-author or any Claude attribution to commits or PRs (owner, 2026-12-15).
+
 ## Where things are
 
 - `ml/scripts/01..07_*.py`: dataset pipeline; `ml/scripts/squat_features.py` is the Python port of the app's squat maths. Keep the two in sync (parity test: `frontend/parity/parity.test.ts`).

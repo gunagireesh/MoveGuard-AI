@@ -1,7 +1,15 @@
+import { accessToken } from './supabase'
+
 /**
  * Calls to the MoveGuard backend (FastAPI, proxied at /api by Vite).
  * The browser never holds API keys or SMS credentials: those stay on the server.
  */
+/** JSON headers plus the sign-in token, when there is one. The server checks the token itself. */
+export async function authHeaders(): Promise<Record<string, string>> {
+  const token = await accessToken().catch(() => null)
+  return { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+}
+
 export interface ApiResult<T> {
   ok: boolean
   status: number
@@ -14,7 +22,7 @@ export async function apiPost<T>(path: string, body: unknown, timeoutMs = 20000)
   try {
     const res = await fetch(path, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await authHeaders(),
       body: JSON.stringify(body),
       signal: ctrl.signal,
     })
@@ -38,6 +46,7 @@ export interface BackendStatus {
   sms: { available: boolean; provider: string | null; test_mode: boolean }
   /** Missing when the server is an older version. */
   voice?: { available: boolean; provider: string | null }
+  accounts?: { required: boolean; can_delete: boolean }
 }
 
 export const OFFLINE_STATUS: BackendStatus = {
@@ -58,7 +67,7 @@ export async function getBackendStatus(force = false): Promise<BackendStatus> {
     const res = await fetch('/api/health', { signal: ctrl.signal })
     if (res.ok) {
       const d = (await res.json()) as Omit<BackendStatus, 'reachable'>
-      if (d?.ai && d?.sms) value = { reachable: true, ai: d.ai, sms: d.sms, voice: d.voice }
+      if (d?.ai && d?.sms) value = { reachable: true, ai: d.ai, sms: d.sms, voice: d.voice, accounts: d.accounts }
     }
   } catch {
     value = OFFLINE_STATUS

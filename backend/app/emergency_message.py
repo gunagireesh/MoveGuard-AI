@@ -6,6 +6,7 @@ from __future__ import annotations
 REASONS = {
     "manual_sos": "pressed the SOS button in the app",
     "user_requested_help": "said they need help after a possible distress event during exercise",
+    "discomfort_report": "reported discomfort during exercise and asked the app to tell you",
     "no_response": "did not respond to a safety check after a possible distress event during exercise",
 }
 

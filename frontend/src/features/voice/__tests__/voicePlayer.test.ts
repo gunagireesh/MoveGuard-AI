@@ -46,7 +46,7 @@ describe('voice player', () => {
     const answer = 'You did 8 of 12 reps. Keep going!'
     await playVoice(3, answer, true)
     expect(f.mock.calls[0][0]).toBe('/api/assistant/speak')
-    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ text: answer })
+    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ text: answer, language: 'en' })
     expect(played).toEqual(['blob:voice'])
     expect(getPlayback()).toMatchObject({ id: 3, state: 'playing', engine: 'elevenlabs' })
     expect(spoken).toEqual([])

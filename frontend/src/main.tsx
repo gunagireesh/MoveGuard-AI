@@ -10,6 +10,7 @@ import './styles/squat.css'
 import './styles/feedback.css'
 import './styles/features.css'
 import './styles/responsive.css'
+import './styles/app.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(

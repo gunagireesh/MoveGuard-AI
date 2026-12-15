@@ -16,7 +16,7 @@ from google import genai
 from google.genai import errors, types
 
 from .adaption_examples import Example, format_examples
-from .assistant import SYSTEM_PROMPT, AssistantUnavailable, build_messages, context_block, leaks_internal
+from .assistant import AssistantUnavailable, build_messages, context_block, leaks_internal, system_prompt
 
 log = logging.getLogger("moveguard.gemini")
 
@@ -68,7 +68,7 @@ def build_contents(messages: list[dict], context: dict | None, examples: list[Ex
     return contents
 
 
-def ask_gemini(settings, messages: list[dict], context: dict | None, examples: list[Example] | None = None, client=None) -> dict:
+def ask_gemini(settings, messages: list[dict], context: dict | None, examples: list[Example] | None = None, client=None, language: str = "en") -> dict:
     """Try the main model, then the backup model. Raises AssistantUnavailable so the caller can fall back to rules."""
     examples = examples or []
     contents = build_contents(messages, context, examples)
@@ -76,7 +76,7 @@ def ask_gemini(settings, messages: list[dict], context: dict | None, examples: l
         api_key=settings.gemini_api_key,
         http_options=types.HttpOptions(timeout=TIMEOUT_MS, retry_options=types.HttpRetryOptions(attempts=1)),
     )
-    config = types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT, max_output_tokens=2000)
+    config = types.GenerateContentConfig(system_instruction=system_prompt(language), max_output_tokens=2000)
     reason = "api_error"
     for model in dict.fromkeys(m for m in (settings.gemini_model, settings.gemini_backup_model) if m):
         try:

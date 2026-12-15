@@ -7,7 +7,8 @@ import type { TargetDepth } from '../profile/profileStore'
  * null means "not measured". This is what gets sent to the AI service (never camera frames).
  */
 export interface WorkoutContext {
-  exercise: 'bodyweight squat'
+  /** 'bodyweight squat', or the English name of another exercise. */
+  exercise: string
   source: 'live-session' | 'finished-session' | 'none'
   view: 'front' | 'side' | null
   durationSec: number | null
@@ -29,6 +30,11 @@ export interface WorkoutContext {
   /** Finished session: observations and how many counted reps showed them. */
   sessionObservations: { text: string; reps: number }[]
   limitations: string[]
+  /** Other exercises only (see otherExercises.ts). */
+  holdSec?: number | null
+  sideReps?: { left: number; right: number } | null
+  measurements?: { name: string; value: number; unit: string }[]
+  corrections?: string[]
 }
 
 function repInfo(rep: RepRecord): NonNullable<WorkoutContext['lastRep']> {

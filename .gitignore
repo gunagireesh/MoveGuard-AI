@@ -15,3 +15,6 @@ backups/
 
 # Backend: generated server secret and local data
 backend/data/
+
+# Browser test screenshots
+frontend/e2e/shots/

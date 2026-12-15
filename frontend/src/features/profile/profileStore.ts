@@ -1,9 +1,10 @@
-import { useSyncExternalStore } from 'react'
+import { localStore, writeJson, readJson, scopedKey } from '../../lib/localStore'
 
 /**
  * The user's profile, emergency contact, consents and workout settings.
  *
- * Stored ONLY in this browser's localStorage on this device. It is never sent to the backend
+ * Stored in this browser's localStorage. When the user is signed in to an account it is also copied to
+ * their own private row in the account database. It is never sent to the MoveGuard server
  * except: the contact's number when the user asks to verify it, and the number + verification
  * token + the user's name when an emergency alert is sent. The backend keeps no copy.
  * localStorage is not encrypted by the app; it is protected by the device and browser profile.
@@ -40,6 +41,10 @@ export interface Consents {
   autoNotifyOnNoResponse: boolean
   /** Send structured workout numbers (never video) to the AI service with questions. */
   shareWorkoutDataWithAI: boolean
+  /** Ask to message the emergency contact when the user reports discomfort (each time is still confirmed). */
+  contactOnDiscomfort: boolean
+  /** Experimental on-device voice measurements in check-ins. */
+  voiceTrends: boolean
   updatedAt: string | null
 }
 
@@ -52,6 +57,14 @@ export interface WorkoutSettings {
   distressDetection: boolean
   voiceCoaching: boolean
   readAnswersAloud: boolean
+  /** Speak instructions and short corrections, not only the rep count. */
+  voiceCorrections: boolean
+  voiceRate: number
+  voiceCommands: boolean
+  /** Opt-in raised-arm gesture that opens the assistance question. */
+  gestureHelp: boolean
+  largeText: boolean
+  highContrast: boolean
 }
 
 export interface Profile {
@@ -67,8 +80,8 @@ export const DEFAULT_PROFILE: Profile = {
   version: 1,
   userName: '',
   contact: null,
-  consents: { contactInEmergency: false, shareLocation: false, autoNotifyOnNoResponse: false, shareWorkoutDataWithAI: true, updatedAt: null },
-  settings: { targetReps: 10, targetDepth: 'any', restSeconds: 60, checkInSeconds: 15, distressDetection: true, voiceCoaching: false, readAnswersAloud: false },
+  consents: { contactInEmergency: false, shareLocation: false, autoNotifyOnNoResponse: false, shareWorkoutDataWithAI: false, contactOnDiscomfort: false, voiceTrends: false, updatedAt: null },
+  settings: { targetReps: 10, targetDepth: 'any', restSeconds: 60, checkInSeconds: 15, distressDetection: true, voiceCoaching: false, readAnswersAloud: false, voiceCorrections: true, voiceRate: 1, voiceCommands: false, gestureHelp: false, largeText: false, highContrast: false },
   onboardingDone: false,
 }
 
@@ -83,7 +96,10 @@ const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, M
 /** Applies the consent rules so stored state is always consistent. */
 export function sanitize(p: Profile): Profile {
   const consents = { ...p.consents }
-  if (!p.contact || !consents.contactInEmergency) consents.autoNotifyOnNoResponse = false
+  if (!p.contact || !consents.contactInEmergency) {
+    consents.autoNotifyOnNoResponse = false
+    consents.contactOnDiscomfort = false
+  }
   if (!p.contact) consents.contactInEmergency = false
   const s = p.settings
   return {
@@ -99,40 +115,31 @@ export function sanitize(p: Profile): Profile {
   }
 }
 
-function read(): Profile {
-  try {
-    const raw = localStorage.getItem(KEY)
-    if (!raw) return DEFAULT_PROFILE
-    const p = JSON.parse(raw) as Partial<Profile>
-    if (p?.version !== 1) return DEFAULT_PROFILE
-    return sanitize({
-      ...DEFAULT_PROFILE,
-      ...p,
-      consents: { ...DEFAULT_PROFILE.consents, ...p.consents },
-      settings: { ...DEFAULT_PROFILE.settings, ...p.settings },
-    } as Profile)
-  } catch {
-    return DEFAULT_PROFILE
-  }
+function parse(raw: unknown): Profile {
+  const p = raw as Partial<Profile> | undefined
+  if (p?.version !== 1) return DEFAULT_PROFILE
+  const consents = { ...DEFAULT_PROFILE.consents, ...p.consents }
+  // Older versions shared workout numbers with the AI service by default. Without a recorded choice that is off now.
+  if (consents.updatedAt === null) consents.shareWorkoutDataWithAI = false
+  return sanitize({ ...DEFAULT_PROFILE, ...p, consents, settings: { ...DEFAULT_PROFILE.settings, ...p.settings } } as Profile)
 }
 
-let current: Profile | null = null
-const listeners = new Set<() => void>()
+export const profileStore = localStore<Profile>(KEY, parse)
+export const getProfile = profileStore.get
+export const useProfile = profileStore.use
 
-export function getProfile(): Profile {
-  current ??= read()
-  return current
-}
+/** Marks that this profile has changes the account does not have yet. */
+const DIRTY_KEY = 'moveguard.profileDirty.v1'
+export const isProfileDirty = () => readJson(scopedKey(DIRTY_KEY)) === true
+export const setProfileDirty = (v: boolean) => writeJson(scopedKey(DIRTY_KEY), v)
+let edited = () => {}
+export const onProfileEdit = (l: () => void) => (edited = l)
 
 export function updateProfile(change: (p: Profile) => Profile): Profile {
   const next = sanitize(change(getProfile()))
-  current = next
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next))
-  } catch {
-    // storage blocked: keep it in memory for this page
-  }
-  listeners.forEach((l) => l())
+  profileStore.set(next)
+  setProfileDirty(true)
+  edited()
   return next
 }
 
@@ -163,35 +170,9 @@ export function removeContact() {
   return updateProfile((p) => ({
     ...p,
     contact: null,
-    consents: { ...p.consents, contactInEmergency: false, shareLocation: false, autoNotifyOnNoResponse: false, updatedAt: new Date().toISOString() },
+    consents: { ...p.consents, contactInEmergency: false, shareLocation: false, autoNotifyOnNoResponse: false, contactOnDiscomfort: false, updatedAt: new Date().toISOString() },
   }))
 }
 
 /** For tests only. */
-export function resetProfileForTests() {
-  current = null
-  try {
-    localStorage.removeItem(KEY)
-  } catch {
-    // ignore
-  }
-}
-
-function subscribe(l: () => void) {
-  listeners.add(l)
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === KEY) {
-      current = read()
-      l()
-    }
-  }
-  window.addEventListener('storage', onStorage)
-  return () => {
-    listeners.delete(l)
-    window.removeEventListener('storage', onStorage)
-  }
-}
-
-export function useProfile(): Profile {
-  return useSyncExternalStore(subscribe, getProfile, getProfile)
-}
+export const resetProfileForTests = () => profileStore.reset()

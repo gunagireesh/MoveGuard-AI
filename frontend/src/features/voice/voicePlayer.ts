@@ -1,4 +1,8 @@
-import { canSpeak } from './speech'
+import { LOCALE } from '../../i18n'
+import { authHeaders } from '../../lib/api'
+import type { Language } from '../account/personStore'
+import { getProfile } from '../profile/profileStore'
+import { canSpeak, voiceFor } from './speech'
 
 /**
  * Plays an assistant answer aloud: ElevenLabs audio from the MoveGuard server first, and the
@@ -77,7 +81,7 @@ export function stopVoice() {
 /** Short pieces, because some browsers cut long utterances off. Nothing is dropped. */
 export function splitForSpeech(text: string, max = 200): string[] {
   const out: string[] = []
-  for (const sentence of text.match(/[^.!?\n]+[.!?]*|[.!?]+/g) ?? []) {
+  for (const sentence of text.match(/[^.!?।\n]+[.!?।]*|[.!?।]+/g) ?? []) {
     const s = sentence.trim()
     if (!s) continue
     const last = out.length - 1
@@ -87,10 +91,15 @@ export function splitForSpeech(text: string, max = 200): string[] {
   return out
 }
 
-function playWithBrowser(id: number, text: string, mine: number) {
+function playWithBrowser(id: number, text: string, mine: number, lang: Language) {
   const parts = splitForSpeech(text)
   if (!canSpeak() || parts.length === 0) {
     set({ ...IDLE, id, error: 'Audio is not available right now.' })
+    return
+  }
+  const voice = voiceFor(lang)
+  if (!voice) {
+    set({ ...IDLE, id, error: 'no-voice' })
     return
   }
   window.speechSynthesis.cancel()
@@ -102,7 +111,9 @@ function playWithBrowser(id: number, text: string, mine: number) {
   }
   parts.forEach((part, i) => {
     const u = new SpeechSynthesisUtterance(part)
-    u.lang = 'en-IN'
+    u.lang = LOCALE[lang]
+    u.rate = getProfile().settings.voiceRate
+    if (voice !== 'unknown') u.voice = voice
     if (i === parts.length - 1) u.onend = () => finish(null)
     u.onerror = () => finish('Audio could not be played.')
     window.speechSynthesis.speak(u)
@@ -111,11 +122,11 @@ function playWithBrowser(id: number, text: string, mine: number) {
 }
 
 /** Speaks exactly `text`. With `useServer` false it goes straight to the browser voice. */
-export async function playVoice(id: number, text: string, useServer: boolean): Promise<void> {
+export async function playVoice(id: number, text: string, useServer: boolean, lang: Language = 'en'): Promise<void> {
   stopVoice()
   const mine = run
   if (!useServer || typeof Audio === 'undefined') {
-    playWithBrowser(id, text, mine)
+    playWithBrowser(id, text, mine, lang)
     return
   }
   unlockAudio()
@@ -126,8 +137,8 @@ export async function playVoice(id: number, text: string, useServer: boolean): P
   try {
     const res = await fetch('/api/assistant/speak', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text }),
+      headers: await authHeaders(),
+      body: JSON.stringify({ text, language: lang }),
       signal: ctrl.signal,
     })
     if (!res.ok || !(res.headers.get('content-type') ?? '').startsWith('audio/')) throw new Error('voice unavailable')
@@ -137,7 +148,7 @@ export async function playVoice(id: number, text: string, useServer: boolean): P
     const fallback = () => {
       if (mine !== run) return
       release()
-      playWithBrowser(id, text, mine)
+      playWithBrowser(id, text, mine, lang)
     }
     audio.src = objectUrl
     audio.onended = () => {
@@ -149,7 +160,7 @@ export async function playVoice(id: number, text: string, useServer: boolean): P
   } catch {
     if (mine !== run || usingBrowserVoice) return
     release()
-    playWithBrowser(id, text, mine)
+    playWithBrowser(id, text, mine, lang)
   } finally {
     clearTimeout(timer)
   }

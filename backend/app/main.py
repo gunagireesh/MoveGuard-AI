@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from . import adaption_examples, gemini, voice
 from . import assistant as assistant_mod
+from .auth import AuthServiceDown, SupabaseAuth, User, current_user
 from .config import load_settings
 from .emergency_message import build_message
 from .phone import is_e164, mask
@@ -29,6 +30,9 @@ settings = load_settings()
 sms_provider = make_provider(settings)
 codes = CodeStore()
 limiter = RateLimiter()
+supabase = SupabaseAuth(settings.supabase_url, settings.supabase_publishable_key, settings.supabase_secret_key) if settings.accounts_configured else None
+
+Language = Literal["en", "ta", "hi", "te"]
 
 app = FastAPI(title="MoveGuard AI backend", version="0.1.0", docs_url=None, redoc_url=None)
 
@@ -38,6 +42,14 @@ TIME_RE = re.compile(r"^[\w :,+\-/.()]{4,48}$", re.UNICODE)
 
 def _client_key(request: Request) -> str:
     return request.client.host if request.client else "unknown"
+
+
+def _caller(request: Request) -> str:
+    """Checks the sign-in (when accounts are set up) and returns the key used for rate limits."""
+    # Limit by address first, so repeated bad tokens cannot flood Supabase Auth.
+    _limit(f"auth-ip:{_client_key(request)}", 120, 60)
+    user = current_user(supabase, request)
+    return f"user:{user.id}" if user else f"ip:{_client_key(request)}"
 
 
 def _limit(key: str, limit: int, window_s: float) -> None:
@@ -60,41 +72,43 @@ class ChatMessage(BaseModel):
 class ChatRequest(BaseModel):
     messages: list[ChatMessage] = Field(min_length=1, max_length=40)
     context: dict | None = None
+    language: Language = "en"
 
 
 @app.post("/api/assistant/chat")
 def assistant_chat(body: ChatRequest, request: Request):
-    _limit(f"chat:{_client_key(request)}", 20, 60)
+    _limit(f"chat:{_caller(request)}", 20, 60)
     last = body.messages[-1]
     if last.role != "user":
         raise HTTPException(status_code=422, detail={"code": "bad_request", "message": "Last message must be from the user."})
     if assistant_mod.has_red_flag(last.content):
-        return {"source": "safety", "model": None, "text": assistant_mod.SAFETY_MESSAGE}
+        return {"source": "safety", "model": None, "text": assistant_mod.SAFETY_MESSAGES[body.language]}
     if settings.ai_provider is None:
         return JSONResponse(status_code=503, content={"code": "ai_not_configured", "message": "No AI provider is configured on the server."})
     try:
         messages = [m.model_dump() for m in body.messages]
         if settings.ai_provider == "gemini":
-            return gemini.ask_gemini(settings, messages, body.context, adaption_examples.retrieve(last.content))
-        return assistant_mod.ask_claude(settings, messages, body.context)
+            return gemini.ask_gemini(settings, messages, body.context, adaption_examples.retrieve(last.content), language=body.language)
+        return assistant_mod.ask_claude(settings, messages, body.context, language=body.language)
     except assistant_mod.AssistantUnavailable as e:
         return JSONResponse(status_code=502, content={"code": "ai_unavailable", "reason": str(e), "message": "The AI service did not answer."})
 
 
 class SpeakRequest(BaseModel):
     text: str = Field(min_length=1, max_length=voice.MAX_CHARS)
+    language: Language = "en"
 
 
 @app.post("/api/assistant/speak")
 def assistant_speak(body: SpeakRequest, request: Request):
     """Speak an assistant answer. Any failure is a JSON error, and the browser then uses its own voice."""
-    _limit(f"speak:{_client_key(request)}", 12, 60)
+    _limit(f"speak:{_caller(request)}", 12, 60)
     if not body.text.strip():
         raise HTTPException(status_code=422, detail={"code": "bad_request", "message": "Nothing to speak."})
     if not settings.voice_configured:
         return JSONResponse(status_code=503, content={"code": "voice_not_configured", "message": "AI voice is not configured on the server."})
     try:
-        audio = voice.synthesize(settings, body.text)
+        audio = voice.synthesize(settings, body.text, language=body.language)
     except voice.VoiceUnavailable as e:
         return JSONResponse(status_code=502, content={"code": "voice_unavailable", "reason": str(e), "message": "The voice service did not answer."})
     return Response(content=audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
@@ -137,6 +151,7 @@ class VerifyCheck(BaseModel):
 def verify_start(body: VerifyStart, request: Request):
     if not settings.sms_configured:
         return JSONResponse(status_code=503, content={"code": "sms_not_configured", "message": "SMS verification is not set up on this server."})
+    _limit(f"vstart-user:{_caller(request)}", 5, 3600)
     _limit(f"vstart-ip:{_client_key(request)}", 5, 3600)
     _limit(f"vstart-phone:{body.phone}", 3, 3600)
     code = codes.issue(body.phone)
@@ -154,6 +169,7 @@ def verify_start(body: VerifyStart, request: Request):
 
 @app.post("/api/contacts/verify/check")
 def verify_check(body: VerifyCheck, request: Request):
+    _limit(f"vcheck-user:{_caller(request)}", 20, 3600)
     _limit(f"vcheck-ip:{_client_key(request)}", 20, 3600)
     outcome = codes.check(body.phone, body.code)
     if outcome != "ok":
@@ -179,7 +195,7 @@ class NotifyRequest(BaseModel):
     phone: str
     token: str = Field(max_length=400)
     user_name: str = Field(default="", max_length=40)
-    reason: Literal["manual_sos", "user_requested_help", "no_response"]
+    reason: Literal["manual_sos", "user_requested_help", "no_response", "discomfort_report"]
     event_time: str = Field(max_length=48)
     location: Location | None = None
 
@@ -207,6 +223,8 @@ class NotifyRequest(BaseModel):
 
 @app.post("/api/emergency/notify")
 def emergency_notify(body: NotifyRequest, request: Request):
+    """Works without a sign-in on purpose: an expired session must never block an SOS.
+    The signed contact token still proves that this number was verified with this server."""
     if not settings.sms_configured:
         return JSONResponse(status_code=503, content={"status": "not_configured", "message": "Automatic SMS is not set up on this server."})
     if not verify_token(settings.server_secret, body.token, body.phone):
@@ -223,3 +241,28 @@ def emergency_notify(body: NotifyRequest, request: Request):
     if result is None:
         return JSONResponse(status_code=502, content={"status": "failed", "attempts": tries, "message": "The alert could not be sent.", "error": error})
     return {"status": result.status, "attempts": tries, "provider": result.provider, "provider_id": result.provider_id, "message_text": text, "location_included": loc is not None}
+
+
+# ---------------------------------------------------------------- account
+
+class DeleteAccount(BaseModel):
+    confirm: Literal["DELETE"]
+
+
+@app.post("/api/account/delete")
+def delete_account(body: DeleteAccount, request: Request):
+    """Permanently deletes the signed-in user's own account. The id comes from the checked token only."""
+    if supabase is None:
+        return JSONResponse(status_code=503, content={"code": "accounts_not_configured", "message": "Accounts are not set up on this server."})
+    caller = _caller(request)
+    _limit(f"delete:{caller}", 3, 3600)
+    if not supabase.can_delete:
+        return JSONResponse(status_code=503, content={"code": "delete_not_configured", "message": "Account deletion is not set up on this server."})
+    try:
+        ok = supabase.delete_user(User(caller.removeprefix("user:")))
+    except AuthServiceDown:
+        ok = False
+    if not ok:
+        return JSONResponse(status_code=502, content={"code": "delete_failed", "message": "The account could not be deleted. Nothing was changed."})
+    log.info("An account was deleted at its owner's request")
+    return {"deleted": True}

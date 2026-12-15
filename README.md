@@ -4,7 +4,27 @@ Phone-camera squat movement screening for **Unscripted '26, Track 04: Catching I
 
 MoveGuard AI gives **movement observations for education only**. It is not a medical device and does not diagnose injuries or conditions.
 
-## Current status: Gemini, ElevenLabs and Adaption integration, waiting for review
+## Start here (platform upgrade, 2026-12-15)
+
+Seven exercises with camera counting (squat, push-up, lunge, plank, deadlift, yoga, running on the spot), four languages, spoken guidance, discomfort help, exercise library and plans, progress reports, and optional accounts with a care team.
+
+| I want to | Read |
+|---|---|
+| See what is done, partly done and missing | [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) |
+| Turn on accounts | [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md), [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) |
+| Know what the camera can and cannot see | [docs/EXERCISE_TRACKING_MATRIX.md](docs/EXERCISE_TRACKING_MATRIX.md), [docs/MOVEMENT_ANALYSIS.md](docs/MOVEMENT_ANALYSIS.md) |
+| Connect a caregiver or physiotherapist | [docs/CAREGIVER_PHYSIOTHERAPIST_GUIDE.md](docs/CAREGIVER_PHYSIOTHERAPIST_GUIDE.md) |
+| Understand help and SOS | [docs/PATIENT_ASSISTANCE.md](docs/PATIENT_ASSISTANCE.md) |
+| Languages, voice, accessibility | [docs/VOICE_AND_ACCESSIBILITY.md](docs/VOICE_AND_ACCESSIBILITY.md) |
+| Security and privacy | [docs/SECURITY_AND_PRIVACY.md](docs/SECURITY_AND_PRIVACY.md) |
+| Tests and devices | [docs/TESTING_AND_DEVICE_COMPATIBILITY.md](docs/TESTING_AND_DEVICE_COMPATIBILITY.md) |
+| How the code fits together | [docs/PRODUCT_ARCHITECTURE.md](docs/PRODUCT_ARCHITECTURE.md) |
+
+Without any setup the app works on one device, without sign-in. How to run it: see "Running the app" below.
+
+**The sections below describe the earlier phases.** Where they name the Dashboard, Camera Assessment, Results or Assistant pages, use Home, Workout, Progress and Coach. The old addresses still work.
+
+## Earlier phases
 
 What works now:
 
@@ -110,7 +130,8 @@ moveguard-ai/
 ├── data/                           Dataset, landmarks, features, reports (not committed; see docs/PHASE4_DATASET.md)
 ├── tools/backup_project.py         Verified project backup (folder + ZIP)
 ├── backups/                        Local backups (not committed)
-└── backend/                        Reserved for FastAPI (empty)
+├── supabase/migrations/            Database tables and access rules
+└── backend/                        FastAPI server: AI, voice, SMS, sign-in check
 ```
 
 ## Requirements
@@ -201,7 +222,9 @@ In VS Code use **Terminal > New Terminal**, then `cd frontend` before running np
 | `npm run build` | Type-check with TypeScript and build to `frontend/dist/` |
 | `npm run preview` | Serve the built `dist/` folder at http://localhost:4173 |
 | `npm run lint` | Check code with oxlint |
-| `npm test` | Run the unit tests for the squat analysis (Vitest) |
+| `npm test` | Run all app tests, including accounts and access rules |
+| `npm run test:browser` | Check the built app in the installed Chrome with a fake camera |
+| `npm run test:supabase-server` | Start a local stand-in for Supabase, for tests only |
 
 ## How to verify the app (all phases)
 

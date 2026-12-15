@@ -1,7 +1,7 @@
 {
   "name": "MoveGuard AI",
   "short_name": "MoveGuard",
-  "description": "Squat movement screening with a phone camera, an exercise assistant and an SOS screen. Not a medical device.",
+  "description": "Exercise guidance with a phone camera, a coach and an SOS screen. Not a medical device.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

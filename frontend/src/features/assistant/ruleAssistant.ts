@@ -1,4 +1,6 @@
 import type { WorkoutContext } from './context'
+import { howTo } from './howTo'
+import { otherExerciseAnswer } from './otherExercises'
 import type { DepthCategory } from '../squat/observations'
 import type { TargetDepth } from '../profile/profileStore'
 
@@ -192,6 +194,12 @@ const GENERAL: Record<'how-to-squat' | 'warm-up' | 'cool-down' | 'rest' | 'tired
 }
 
 export function ruleAnswer(question: string, c: WorkoutContext): string {
+  const steps = howTo(question, c.exercise)
+  if (steps) return steps
+  if (c.exercise !== 'bodyweight squat') {
+    const other = otherExerciseAnswer(question, c)
+    if (other) return other
+  }
   const intent = detectIntent(question)
   switch (intent) {
     case 'progress':

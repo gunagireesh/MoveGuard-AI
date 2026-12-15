@@ -1,18 +1,16 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
-import { Bot, Mic, MicOff, Send, ShieldAlert, Square, Volume2, VolumeX } from 'lucide-react'
+import { Bot, Mic, MicOff, Send, ShieldAlert, Square, Volume2 } from 'lucide-react'
+import { LANGUAGE_NAMES, usePerson } from '../../features/account/personStore'
 import { askAssistant, type ChatTurn } from '../../features/assistant/assistantClient'
-import { describeContext, type WorkoutContext } from '../../features/assistant/context'
+import type { WorkoutContext } from '../../features/assistant/context'
 import { updateConsents, updateSettings, useProfile } from '../../features/profile/profileStore'
 import { canListen, canSpeak, listenOnce } from '../../features/voice/speech'
 import { getPlayback, playVoice, stopVoice, subscribePlayback, unlockAudio } from '../../features/voice/voicePlayer'
+import { useT } from '../../i18n'
 import { useBackendStatus } from '../../lib/useBackendStatus'
-
-const SUGGESTIONS_LIVE = ['How many reps do I have left?', 'Is my tracking OK?', 'How was my depth?', 'Any form feedback?']
-const SUGGESTIONS_GENERAL = ['How do I do a squat?', 'How do I do a push-up?', 'Suggest a warm-up', 'How long should I rest?', 'Beginner routine?']
+import Switch from '../ui/Switch'
 
 const PROVIDER_NAME: Record<string, string> = { gemini: 'Google Gemini', anthropic: 'Claude (Anthropic)' }
-
-const SOURCE_LABEL = { ai: 'AI-generated', rule: 'Rule-based answer', safety: 'Safety message' } as const
 
 interface Props {
   getContext: () => WorkoutContext
@@ -22,29 +20,24 @@ interface Props {
 }
 
 export default function AssistantChat({ getContext, onEmergency, compact = false }: Props) {
+  const t = useT()
+  const { language } = usePerson()
   const profile = useProfile()
-  const { status, checked } = useBackendStatus()
+  const { status } = useBackendStatus()
   const [turns, setTurns] = useState<ChatTurn[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [listening, setListening] = useState(false)
-  const [voiceNote, setVoiceNote] = useState<string | null>(null)
-  const [contextLine, setContextLine] = useState(() => describeContext(getContext()))
+  const [voiceNote, setVoiceNote] = useState(false)
   const stopListen = useRef<(() => void) | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const readAloud = profile.settings.readAnswersAloud
   const aiOn = status.ai.available
-  const aiName = PROVIDER_NAME[status.ai.provider ?? ''] ?? 'the AI service'
   const aiVoice = status.voice?.available ?? false
   const playback = useSyncExternalStore(subscribePlayback, getPlayback)
 
   useEffect(() => {
-    const id = window.setInterval(() => setContextLine(describeContext(getContext())), 1000)
-    return () => window.clearInterval(id)
-  }, [getContext])
-
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'nearest' })
+    if (turns.length || busy) endRef.current?.scrollIntoView({ block: 'nearest' })
   }, [turns, busy])
 
   useEffect(
@@ -54,6 +47,8 @@ export default function AssistantChat({ getContext, onEmergency, compact = false
     },
     [],
   )
+  // Built-in answers are always in English, so they are read with an English voice.
+  const voiceLanguage = (turn: ChatTurn) => (turn.source === 'rule' ? 'en' : language)
 
   const ask = async (q: string) => {
     const question = q.trim()
@@ -62,14 +57,14 @@ export default function AssistantChat({ getContext, onEmergency, compact = false
     if (readAloud && aiVoice) unlockAudio() // must happen inside the tap, before any await
     setInput('')
     const history = turns
-    setTurns((t) => [...t, { role: 'user', content: question }])
+    setTurns((x) => [...x, { role: 'user', content: question }])
     setBusy(true)
-    const ctx = getContext()
-    const ans = await askAssistant(history, question, ctx, { aiAvailable: aiOn, shareWorkoutData: profile.consents.shareWorkoutDataWithAI })
-    setTurns((t) => [...t, { role: 'assistant', content: ans.text, source: ans.source, model: ans.model, note: ans.note }])
+    const ans = await askAssistant(history, question, getContext(), { aiAvailable: aiOn, shareWorkoutData: profile.consents.shareWorkoutDataWithAI, language })
+    const turn: ChatTurn = { role: 'assistant', content: ans.text, source: ans.source, note: ans.note }
+    setTurns((x) => [...x, turn])
     setBusy(false)
     // The question is at history.length, so this answer is the next one.
-    if (readAloud) void playVoice(history.length + 1, ans.text, aiVoice)
+    if (readAloud) void playVoice(history.length + 1, ans.text, aiVoice, voiceLanguage(turn))
   }
 
   const submit = (e: FormEvent) => {
@@ -78,140 +73,100 @@ export default function AssistantChat({ getContext, onEmergency, compact = false
   }
 
   const toggleListen = () => {
-    if (listening) {
-      stopListen.current?.()
-      return
-    }
-    setVoiceNote(null)
+    if (listening) return stopListen.current?.()
+    setVoiceNote(false)
     const stop = listenOnce(
       (text) => void ask(text),
       (err) => {
         setListening(false)
         stopListen.current = null
-        if (err && err !== 'no-speech' && err !== 'aborted') setVoiceNote(err === 'not-allowed' ? 'Microphone permission was denied.' : `Voice input stopped (${err}).`)
+        if (err && err !== 'no-speech' && err !== 'aborted') setVoiceNote(true)
       },
     )
-    if (stop) {
-      stopListen.current = stop
-      setListening(true)
-    } else setVoiceNote('Voice input is not supported in this browser.')
+    stopListen.current = stop
+    setListening(stop !== null)
   }
-
-  const suggestions = getContext().source === 'live-session' ? SUGGESTIONS_LIVE : SUGGESTIONS_GENERAL
 
   return (
     <div className={`chat ${compact ? 'chat--compact' : ''}`}>
-      <div className="chat__status">
-        <span className={`chat__mode chat__mode--${aiOn ? 'ai' : 'rule'}`}>
-          {!checked ? 'Checking AI service…' : aiOn ? `AI on (${aiName})` : 'Rule-based mode (no AI service configured)'}
-        </span>
-        <span className="chat__context">{contextLine}</span>
-      </div>
-
       <div className="chat__log" aria-live="polite">
         {turns.length === 0 && (
           <div className="chat__empty">
             <Bot size={28} aria-hidden="true" />
-            <p>Ask about your reps, depth, joint angles, tracking, warm-ups, rest or exercise technique. I give fitness information, not medical advice.</p>
+            <p>{t('coach.empty')}</p>
           </div>
         )}
-        {turns.map((t, i) => (
-          <div key={i} className={`chat__msg chat__msg--${t.role} ${t.source === 'safety' ? 'chat__msg--safety' : ''}`}>
-            {t.role === 'assistant' && (
-              <span className={`chat__source chat__source--${t.source}`}>
-                {t.source === 'safety' && <ShieldAlert size={12} aria-hidden="true" />} {SOURCE_LABEL[t.source ?? 'rule']}
-                {t.source === 'ai' && t.model ? ` · ${t.model}` : ''}
+        {turns.map((m, i) => (
+          <div key={i} className={`chat__msg chat__msg--${m.role} ${m.source === 'safety' ? 'chat__msg--safety' : ''}`}>
+            {m.role === 'assistant' && (
+              <span className={`chat__source chat__source--${m.source}`}>
+                {m.source === 'safety' && <ShieldAlert size={12} aria-hidden="true" />} {t(`coach.${m.source ?? 'rule'}`)}
               </span>
             )}
-            <p>{t.content}</p>
-            {t.note && <p className="chat__note">{t.note}</p>}
-            {t.role === 'assistant' && (aiVoice || canSpeak()) && (
+            <p lang={m.source === 'rule' ? 'en' : undefined}>{m.content}</p>
+            {m.note && <p className="chat__note">{t('coach.ruleNote')}</p>}
+            {m.role === 'assistant' && (aiVoice || canSpeak()) && (
               <div className="chat__voice">
                 {playback.id === i && playback.state !== 'idle' ? (
-                  <button type="button" className="btn btn--secondary chat__speak" onClick={stopVoice} aria-label="Stop playback">
-                    <Square size={14} aria-hidden="true" /> Stop
+                  <button type="button" className="btn btn--secondary chat__speak" onClick={stopVoice}>
+                    <Square size={14} aria-hidden="true" /> {t('coach.stopListen')}
                   </button>
                 ) : (
-                  <button type="button" className="btn btn--secondary chat__speak" onClick={() => void playVoice(i, t.content, aiVoice)} aria-label="Speak this answer">
-                    <Volume2 size={14} aria-hidden="true" /> Speak
+                  <button type="button" className="btn btn--secondary chat__speak" onClick={() => void playVoice(i, m.content, aiVoice, voiceLanguage(m))}>
+                    <Volume2 size={14} aria-hidden="true" /> {t('coach.listen')}
                   </button>
                 )}
                 {playback.id === i && (
                   <span className="chat__note" role="status">
-                    {playback.state === 'loading' && 'Preparing audio…'}
-                    {playback.state === 'playing' && (playback.engine === 'elevenlabs' ? 'AI voice (ElevenLabs)' : aiVoice ? 'AI voice unavailable, using the browser voice' : 'Browser voice')}
-                    {playback.error}
+                    {playback.state === 'loading' && t('c.loading')}
+                    {playback.state === 'playing' && playback.engine === 'browser' && aiVoice && t('v.fallback')}
+                    {playback.error && (playback.error === 'no-voice' ? t('v.noVoice', { language: LANGUAGE_NAMES[voiceLanguage(m)] }) : t('c.failed'))}
                   </span>
                 )}
               </div>
             )}
-            {t.source === 'safety' && onEmergency && (
-              <button type="button" className="btn btn--secondary chat__sos" onClick={onEmergency}>
-                Open emergency options
+            {m.source === 'safety' && onEmergency && (
+              <button type="button" className="btn btn--danger chat__sos" onClick={onEmergency}>
+                SOS
               </button>
             )}
           </div>
         ))}
-        {busy && <div className="chat__msg chat__msg--assistant chat__typing">Thinking…</div>}
+        {busy && <div className="chat__msg chat__msg--assistant chat__typing">{t('coach.thinking')}</div>}
         <div ref={endRef} />
       </div>
 
       <div className="chat__chips">
-        {suggestions.map((s) => (
-          <button key={s} type="button" className="chip" onClick={() => void ask(s)} disabled={busy}>
-            {s}
+        {(['coach.q1', 'coach.q2', 'coach.q3'] as const).map((k) => (
+          <button key={k} type="button" className="chip" onClick={() => void ask(t(k))} disabled={busy}>
+            {t(k)}
           </button>
         ))}
       </div>
 
       <form className="chat__form" onSubmit={submit}>
-        <input
-          className="input"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask the exercise assistant…"
-          maxLength={500}
-          aria-label="Question for the exercise assistant"
-        />
+        <input className="input" value={input} onChange={(e) => setInput(e.target.value)} placeholder={t('coach.ask')} maxLength={500} aria-label={t('coach.ask')} />
         {canListen() && (
-          <button type="button" className={`icon-btn ${listening ? 'icon-btn--active' : ''}`} onClick={toggleListen} aria-label={listening ? 'Stop voice input' : 'Ask by voice'} title="Ask by voice">
-            {listening ? <MicOff size={18} /> : <Mic size={18} />}
+          <button type="button" className={`icon-btn ${listening ? 'icon-btn--active' : ''}`} onClick={toggleListen} aria-pressed={listening} aria-label={t('coach.speak')}>
+            {listening ? <MicOff size={20} /> : <Mic size={20} />}
           </button>
         )}
-        <button type="submit" className="icon-btn icon-btn--primary" disabled={busy || !input.trim()} aria-label="Send">
-          <Send size={18} />
+        <button type="submit" className="icon-btn icon-btn--primary" disabled={busy || !input.trim()} aria-label={t('coach.send')}>
+          <Send size={20} />
         </button>
       </form>
+      {voiceNote && <p className="note note--warn" role="alert">{t('ck.noVoice')}</p>}
 
-      <div className="chat__options">
+      <details className="fold fold--plain">
+        <summary>{t('pr.settings')}</summary>
         {(aiVoice || canSpeak()) && (
-          <label className="toggle">
-            <input
-              type="checkbox"
-              checked={readAloud}
-              onChange={(e) => {
-                if (!e.target.checked) stopVoice()
-                updateSettings({ readAnswersAloud: e.target.checked })
-              }}
-            />
-            {readAloud ? <Volume2 size={14} aria-hidden="true" /> : <VolumeX size={14} aria-hidden="true" />} Read answers aloud
-          </label>
+          <Switch label={t('v.readAnswers')} checked={readAloud} onChange={(on) => { if (!on) stopVoice(); updateSettings({ readAnswersAloud: on }) }} />
         )}
-        {aiOn && (
-          <label className="toggle">
-            <input type="checkbox" checked={profile.consents.shareWorkoutDataWithAI} onChange={(e) => updateConsents({ shareWorkoutDataWithAI: e.target.checked })} />
-            Share workout numbers with the AI service
-          </label>
-        )}
-      </div>
-      <p className="chat__privacy">
-        {aiOn
-          ? `AI answers come from ${aiName} through the MoveGuard server. Your chat messages and, if allowed, your workout numbers (reps, angles, tracking) are sent, never camera images.`
-          : 'Answers are produced on this device by fixed rules from your measured workout data.'}
-        {aiVoice && ' When you press Speak, the answer text is sent to ElevenLabs to create the audio.'}
-        {canListen() && ' Voice input uses your browser’s speech service; in Chrome the audio is sent to Google for recognition.'}
-        {voiceNote && <strong> {voiceNote}</strong>}
-      </p>
+        {aiOn && <Switch label={t('coach.share')} hint={t('coach.shareHint')} checked={profile.consents.shareWorkoutDataWithAI} onChange={(on) => updateConsents({ shareWorkoutDataWithAI: on })} />}
+        {aiOn && <p className="note">{t('coach.privacy', { ai: PROVIDER_NAME[status.ai.provider ?? ''] ?? 'AI' })}</p>}
+        {canListen() && <p className="note">{t('ck.browserNote')}</p>}
+      </details>
+      <p className="note">{t('coach.aiNote')}</p>
     </div>
   )
 }

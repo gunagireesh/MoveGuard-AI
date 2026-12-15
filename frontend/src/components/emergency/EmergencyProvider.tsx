@@ -4,6 +4,7 @@ import { formatEventTime, type EmergencyReason } from '../../features/emergency/
 import { appendEmergencyLog } from '../../features/emergency/emergencyLog'
 import { getLocation, type LocationResult } from '../../features/emergency/location'
 import { notifyContact, type NotifyOutcome } from '../../features/emergency/notify'
+import { recordAlert } from '../../features/emergency/recordAlert'
 import { getProfile } from '../../features/profile/profileStore'
 import { getBackendStatus } from '../../lib/api'
 import EmergencyOverlay from './EmergencyOverlay'
@@ -100,6 +101,7 @@ export default function EmergencyProvider({ children }: { children: ReactNode })
       const location = profile.contact && profile.consents.contactInEmergency ? await getLocation(profile.consents.shareLocation) : null
       const backend = await getBackendStatus(true)
       const outcome = await notifyContact({ profile, reason: job.reason, eventTime: job.eventTime, location: location ?? { status: 'not-consented' }, backend, practice: job.practice })
+      if (!job.practice && profile.contact) void recordAlert(outcome, job.reason, profile.contact.phone)
       setScreen((x) =>
         x.kind === 'help'
           ? { ...x, notifying: false, notify: outcome, location, actions: [...x.actions, `Contact alert: ${outcome.message}${outcome.reason ? ` (${outcome.reason})` : ''}`] }
@@ -123,7 +125,7 @@ export default function EmergencyProvider({ children }: { children: ReactNode })
     const canNotify = profile.contact !== null && profile.consents.contactInEmergency
     let autoNotify: 'grace' | 'run' | 'off' = 'off'
     if (canNotify) {
-      if (reason === 'manual_sos') autoNotify = 'grace'
+      if (reason === 'manual_sos' || reason === 'discomfort_report') autoNotify = 'grace'
       else if (reason === 'user_requested_help') autoNotify = 'run'
       else autoNotify = profile.consents.autoNotifyOnNoResponse ? 'run' : 'off'
     }
@@ -203,7 +205,7 @@ export default function EmergencyProvider({ children }: { children: ReactNode })
     if (s.kind === 'help') {
       appendEmergencyLog({
         at: new Date().toISOString(),
-        trigger: s.practice ? 'practice' : s.reason === 'manual_sos' ? 'manual_sos' : 'possible_distress',
+        trigger: s.practice ? 'practice' : s.reason === 'manual_sos' ? 'manual_sos' : s.reason === 'discomfort_report' ? 'discomfort_report' : 'possible_distress',
         outcome: s.notify ? s.notify.message : 'Contact was not alerted',
         actions: [...s.actions, 'Emergency screen closed by the user'],
       })

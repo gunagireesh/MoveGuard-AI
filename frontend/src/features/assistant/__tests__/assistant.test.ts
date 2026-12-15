@@ -164,7 +164,7 @@ describe('visible answers never show workout JSON or internal text', () => {
     const contexts = [emptyContext(10, 'any'), live(), live({ view: 'front', reps: null, repsRemaining: null })]
     const questions = ['How many reps left?', 'What is my knee angle?', 'How was my depth?', 'Is my tracking OK?', 'How long have I been going?', 'Give me a warm-up']
     for (const c of contexts) for (const q of questions) {
-      expect(ruleAnswer(q, c), q).not.toMatch(/[{}]|json|WORKOUT_CONTEXT|REFERENCE|USER QUESTION|\\bQ:|\\bA:/)
+      expect(ruleAnswer(q, c), q).not.toMatch(/[{}]|json|WORKOUT_CONTEXT|REFERENCE|USER QUESTION|\bQ:|\bA:/)
     }
   })
 

@@ -1,10 +1,11 @@
 /** Emergency alert text. Kept in step with backend/app/emergency_message.py. */
-export type EmergencyReason = 'manual_sos' | 'user_requested_help' | 'no_response'
+export type EmergencyReason = 'manual_sos' | 'user_requested_help' | 'no_response' | 'discomfort_report'
 
 export const REASON_TEXT: Record<EmergencyReason, string> = {
   manual_sos: 'pressed the SOS button in the app',
   user_requested_help: 'said they need help after a possible distress event during exercise',
   no_response: 'did not respond to a safety check after a possible distress event during exercise',
+  discomfort_report: 'reported discomfort during exercise and asked the app to tell you',
 }
 
 export interface LatLng {

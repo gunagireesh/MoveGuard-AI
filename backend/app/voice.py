@@ -28,9 +28,10 @@ def clear_cache() -> None:
         _cache.clear()
 
 
-def synthesize(settings, text: str, client: httpx.Client | None = None) -> bytes:
+def synthesize(settings, text: str, client: httpx.Client | None = None, language: str = "en") -> bytes:
     """Return MP3 audio of exactly `text`. Repeats come from a small in-memory cache, so they cost no credits."""
-    key = hashlib.sha256("\0".join((settings.elevenlabs_voice_id, settings.elevenlabs_model_id, text)).encode("utf-8")).hexdigest()
+    model = settings.elevenlabs_telugu_model_id if language == "te" else settings.elevenlabs_model_id
+    key = hashlib.sha256("\0".join((settings.elevenlabs_voice_id, model, text)).encode("utf-8")).hexdigest()
     with _lock:
         if key in _cache:
             _cache.move_to_end(key)
@@ -41,7 +42,7 @@ def synthesize(settings, text: str, client: httpx.Client | None = None) -> bytes
             f"{API_URL}/{settings.elevenlabs_voice_id}",
             params={"output_format": OUTPUT_FORMAT},
             headers={"xi-api-key": settings.elevenlabs_api_key},
-            json={"text": text, "model_id": settings.elevenlabs_model_id},
+            json={"text": text, "model_id": model},
             timeout=30.0,
         )
     except httpx.HTTPError as e:

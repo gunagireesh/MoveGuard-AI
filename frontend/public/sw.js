@@ -1,7 +1,7 @@
 /* MoveGuard AI service worker (production builds only).
  * Caches the app shell and static files so the app opens offline. It never caches /api calls
  * (assistant, verification, alerts), which always go to the network. No camera data passes here. */
-const CACHE = 'moveguard-v1'
+const CACHE = 'moveguard-v2'
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png']
 
 self.addEventListener('install', (e) => {
