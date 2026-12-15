@@ -88,6 +88,7 @@
 .chat__source--rule { color: var(--text-muted); }
 .chat__source--safety { color: var(--red); }
 .chat__note { margin-top: 6px; font-size: 0.75rem; color: var(--text-muted); }
+.chat__msg p { white-space: pre-line; overflow-wrap: anywhere; }
 .chat__sos { margin-top: 8px; }
 .chat__voice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; }
 .chat__voice .chat__note { margin-top: 0; }

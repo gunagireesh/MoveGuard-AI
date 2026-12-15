@@ -66,7 +66,7 @@ export default function AssistantChat({ getContext, onEmergency, compact = false
     setBusy(true)
     const ctx = getContext()
     const ans = await askAssistant(history, question, ctx, { aiAvailable: aiOn, shareWorkoutData: profile.consents.shareWorkoutDataWithAI })
-    setTurns((t) => [...t, { role: 'assistant', content: ans.text, source: ans.source, model: ans.model, note: ans.note, examplesUsed: ans.examplesUsed }])
+    setTurns((t) => [...t, { role: 'assistant', content: ans.text, source: ans.source, model: ans.model, note: ans.note }])
     setBusy(false)
     // The question is at history.length, so this answer is the next one.
     if (readAloud) void playVoice(history.length + 1, ans.text, aiVoice)
@@ -125,11 +125,6 @@ export default function AssistantChat({ getContext, onEmergency, compact = false
             )}
             <p>{t.content}</p>
             {t.note && <p className="chat__note">{t.note}</p>}
-            {!!t.examplesUsed && (
-              <p className="chat__note">
-                {t.examplesUsed} matching example{t.examplesUsed > 1 ? 's' : ''} from the Adaption dataset given to the AI as reference
-              </p>
-            )}
             {t.role === 'assistant' && (aiVoice || canSpeak()) && (
               <div className="chat__voice">
                 {playback.id === i && playback.state !== 'idle' ? (

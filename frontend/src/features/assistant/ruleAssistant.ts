@@ -64,17 +64,21 @@ const TARGET_TEXT: Record<Exclude<TargetDepth, 'any'>, string> = {
 }
 
 function noData(c: WorkoutContext): string | null {
-  if (c.source === 'none') return "I don't have any workout measurements yet. Start a squat session on the Camera page and ask me again."
+  if (c.source === 'none') return "You don't have an active workout right now. Start an exercise session to track your repetitions."
   return null
 }
 
+/** Rep counts from measured values only. A missing value is reported as missing, never estimated. */
 function progress(c: WorkoutContext): string {
   const nd = noData(c)
   if (nd || c.reps === null) return nd ?? 'Repetitions have not been measured yet.'
-  const when = c.source === 'live-session' ? 'You have completed' : 'In your last session you completed'
-  let out = `${when} ${c.reps} out of ${c.targetReps} repetitions.`
+  const done = `${c.reps} out of ${c.targetReps} repetitions`
+  let out = c.source === 'live-session' ? `You have completed ${done}.` : `In your last session you completed ${done}.`
   if (c.repsRemaining === 0) out += ' You reached your target. Nice work! Take a short rest before another set.'
-  else if (c.source === 'live-session' && c.repsRemaining !== null) out += ` ${c.repsRemaining} to go. Keep a steady, controlled pace.`
+  else if (c.repsRemaining !== null) {
+    const left = `${c.repsRemaining} ${c.repsRemaining === 1 ? 'rep' : 'reps'}`
+    out += c.source === 'live-session' ? ` You have ${left} left.` : ` You were ${left} short of your target.`
+  }
   if (c.shallowAttempts) out += ` ${c.shallowAttempts} movement${c.shallowAttempts === 1 ? ' was' : 's were'} too shallow to count.`
   return out
 }
@@ -155,6 +159,17 @@ function form(c: WorkoutContext): string {
   }
   lines.push('These are movement observations from a single 2D camera, not a diagnosis. The Results page explains each one and the measurement behind it.')
   return lines.join(' ')
+}
+
+/** A question about how many reps are done or left. These are answered from the measurements, not by the AI. */
+const REP_PROGRESS = /\b(reps?|repetitions?)\b.*\b(left|remain(ing|s)?|to go|done|completed|so far)\b|\b(left|remain(ing|s)?|to go|done|completed|so far)\b.*\b(reps?|repetitions?)\b/i
+
+export function isRepProgressQuestion(question: string): boolean {
+  return REP_PROGRESS.test(question)
+}
+
+export function repProgressAnswer(c: WorkoutContext): string {
+  return progress(c)
 }
 
 const GENERAL: Record<'how-to-squat' | 'warm-up' | 'cool-down' | 'rest' | 'tired' | 'motivation' | 'routine' | 'breathing' | 'greeting' | 'unknown', string> = {

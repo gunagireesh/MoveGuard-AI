@@ -1,6 +1,6 @@
 import { apiPost } from '../../lib/api'
 import type { WorkoutContext } from './context'
-import { ruleAnswer } from './ruleAssistant'
+import { isRepProgressQuestion, repProgressAnswer, ruleAnswer } from './ruleAssistant'
 import { hasRedFlag, SAFETY_MESSAGE } from './safety'
 
 export type AnswerSource = 'ai' | 'rule' | 'safety'
@@ -40,6 +40,8 @@ interface ServerAnswer {
  */
 export async function askAssistant(history: ChatTurn[], question: string, context: WorkoutContext, opts: { aiAvailable: boolean; shareWorkoutData: boolean }): Promise<Answer> {
   if (hasRedFlag(question)) return { source: 'safety', text: SAFETY_MESSAGE }
+  // Rep counts are plain arithmetic on measured values, so they come from the measurements, never from the AI.
+  if (isRepProgressQuestion(question)) return { source: 'rule', text: repProgressAnswer(context) }
   if (!opts.aiAvailable) return { source: 'rule', text: ruleAnswer(question, context) }
 
   const messages = [...history.filter((t) => t.source !== 'safety').map((t) => ({ role: t.role, content: t.content })), { role: 'user' as const, content: question }].slice(-12)
