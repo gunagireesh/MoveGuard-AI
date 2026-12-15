@@ -306,3 +306,32 @@
 }
 
 .btn--reset { border: none; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; flex: 1; }
+
+/* Exercise demonstration preview (videos are never cached by the service worker). */
+.demo-page { display: grid; gap: 1rem; }
+.demo-back { display: inline-flex; align-items: center; gap: 0.4rem; min-height: var(--tap); color: inherit; }
+.demo-meta { margin: 0; opacity: 0.85; }
+.demo-player { border-radius: 16px; overflow: hidden; background: #111; color: #fff; display: grid; }
+.demo-player--missing { min-height: 14rem; place-items: center; background: #eef1f6; color: #1d2433; padding: 1.25rem; text-align: center; border: 2px dashed #c5ccd9; }
+.demo-player__video { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #000; }
+.demo-player__note { margin: 0.5rem 0.75rem; font-size: 0.95rem; }
+.demo-player__controls { display: flex; gap: 0.5rem; padding: 0.5rem 0.75rem 0.75rem; }
+.demo-btn { min-width: var(--tap); min-height: var(--tap); display: inline-grid; place-items: center; border-radius: 12px; border: 1px solid #5a6373; background: #1f2633; color: #fff; cursor: pointer; }
+.demo-btn:focus-visible, .demo-back:focus-visible, .demo-listen:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+.demo-track { margin: 0; padding: 0.6rem 0.8rem; border-radius: 12px; font-size: 0.95rem; }
+.demo-track--live { background: #e8f6ee; color: #0f5132; }
+.demo-track--experimental { background: #fff6e0; color: #6b4e00; }
+.demo-listen { justify-self: start; }
+.demo-facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 0; }
+.demo-facts dt { font-weight: 600; }
+.demo-facts dd { margin: 0; }
+.demo-list { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.35rem; }
+.demo-safety { margin: 0; padding: 0.75rem; border-left: 4px solid var(--action); background: #f4f6fa; }
+.demo-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+@media (prefers-reduced-motion: reduce) { .demo-player__video { scroll-behavior: auto; } }
+
+/* Voice coach bar on the camera workout screen. */
+.coach-bar { display: grid; gap: 0.5rem; padding: 0.75rem; border-radius: 14px; background: #f4f6fa; }
+.coach-bar__status { margin: 0; font-weight: 600; }
+.coach-bar__line { margin: 0; font-size: 1.05rem; }
+.coach-bar__controls { display: flex; flex-wrap: wrap; gap: 0.5rem; }

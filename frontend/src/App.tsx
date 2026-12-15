@@ -26,6 +26,7 @@ import { Compare, Progress, WorkoutDetail } from './pages/progress/ProgressPages
 import Safety from './pages/Safety'
 import ManualLog from './pages/workout/ManualLog'
 import WorkoutPicker from './pages/workout/WorkoutPicker'
+import ExercisePreview from './pages/workout/ExercisePreview'
 
 // Loaded only when opened: the camera tools (MediaPipe) and the areas most people never see.
 const WorkoutSession = lazy(() => import('./pages/workout/WorkoutSession'))
@@ -95,6 +96,7 @@ function Pages() {
             <Route index element={<Start />} />
             <Route path="workout" element={<WorkoutPicker />} />
             <Route path="workout/log" element={<ManualLog />} />
+            <Route path="workout/:exercise/preview" element={<ExercisePreview />} />
             <Route path="workout/:exercise" element={<WorkoutSession />} />
             <Route path="coach" element={<Coach />} />
             <Route path="progress" element={<Progress />} />

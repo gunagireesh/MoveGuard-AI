@@ -13,7 +13,7 @@ export function ExerciseGrid({ limit }: { limit?: number }) {
   return (
     <div className="ex-grid">
       {ids.map((id) => (
-        <Link key={id} to={`/workout/${id}`} className="ex-card">
+        <Link key={id} to={`/workout/${id}/preview`} className="ex-card">
           <ExerciseIcon id={id} />
           <span>{t(`ex.${id}`)}</span>
         </Link>

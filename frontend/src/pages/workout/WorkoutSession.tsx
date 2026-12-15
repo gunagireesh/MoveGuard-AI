@@ -25,7 +25,10 @@ import type { CameraView } from '../../features/pose/landmarks'
 import { getProfile, LIMITS, updateSettings, useProfile, type TargetDepth } from '../../features/profile/profileStore'
 import type { Command } from '../../features/voice/commands'
 import { VoiceGuide } from '../../features/voice/guide'
-import { say, speak, stopSpeaking } from '../../features/voice/speech'
+import CoachBar from '../../components/voice/CoachBar'
+import { coach, PRIORITY, priorityForKey } from '../../features/voice/coach'
+import { FramingGuide } from '../../features/voice/framing'
+import { Milestones } from '../../features/voice/milestones'
 import { workouts } from '../../features/workouts/store'
 import { metricText } from '../../features/workouts/format'
 import { lastWeek, totals } from '../../features/workouts/stats'
@@ -63,6 +66,7 @@ function Session({ def }: { def: ExerciseDef }) {
   const [asking, setAsking] = useState<Asking>(null)
   const [gesture, setGesture] = useState(0)
   const camera = useCamera()
+  const mirrored = mirrorOverride ?? camera.facingMode !== 'environment'
   const workout = useWorkout(def.id, view, pose)
   const { state, live, elapsedMs, finished, handleFrame, start: begin, pause, resume, finish } = workout
   const busy = state !== 'idle'
@@ -84,7 +88,7 @@ function Session({ def }: { def: ExerciseDef }) {
       onGesture: () => {
         pause()
         setAsking('gesture')
-        say('as.gestureAsk', undefined, { interrupt: true })
+        coach.announce({ key: 'as.gestureAsk' }, PRIORITY.emergency, { force: true })
       },
     }
     if (!gestureOn) helpGesture.current.reset()
@@ -93,6 +97,11 @@ function Session({ def }: { def: ExerciseDef }) {
   const onFrame = useCallback(
     (f: PoseFrame) => {
       handleFrame(f)
+      if (def.id === 'squat') {
+        // Camera-position guidance for squats (the squat body check). Speaks until the position is good.
+        const advice = framing.current.observe({ landmarks: f.landmarks, view, mirrored, t: f.timestamp })
+        if (advice) coach.announce({ key: `coach.${advice}` }, PRIORITY.camera)
+      }
       const c = checks.current
       if (c.distress) {
         const ev = distress.current.push(f.landmarks, f.timestamp, f.width, f.height)
@@ -104,7 +113,7 @@ function Session({ def }: { def: ExerciseDef }) {
         if (share === 1) c.onGesture()
       }
     },
-    [handleFrame],
+    [handleFrame, def.id, view, mirrored],
   )
   const tracking = usePoseTracking({ videoRef, canvasRef, active: camera.status === 'live' && camera.stream !== null, view, onFrame })
   const ready = camera.status === 'live' && tracking.modelStatus === 'ready'
@@ -115,24 +124,28 @@ function Session({ def }: { def: ExerciseDef }) {
     void camera.start(deviceId)
   }
   const guide = useRef(new VoiceGuide(0))
-  const instruct = useCallback(() => say(`how.${def.id}`, undefined, { interrupt: true }), [def.id])
+  const milestones = useRef<Milestones | null>(null)
+  const framing = useRef(new FramingGuide())
+  const instruct = useCallback(() => coach.announce({ key: `how.${def.id}` }, PRIORITY.correction, { force: true }), [def.id])
   const startWorkout = () => {
     if (!ready || busy) return
     distress.current.reset()
     helpGesture.current.reset()
     guide.current = new VoiceGuide(def.mode === 'reps' ? settings.targetReps : 0)
+    milestones.current = def.mode === 'reps' ? new Milestones(settings.targetReps) : null
     begin()
     if (settings.voiceCoaching && settings.voiceCorrections) instruct()
   }
   const end = useCallback(() => {
     setAsking(null)
+    coach.stop()
     const f = finish()
     if (f && f.saved === 'yes' && getProfile().settings.voiceCoaching) {
       const w = f.workout
       const time = spokenTime(tNow, w.holdMs ?? w.durationMs)
-      if (w.holdMs !== null) say('w.summaryHold', { time }, { interrupt: true })
-      else if (w.reps) say('w.summaryReps', { n: w.reps, time }, { interrupt: true })
-      else say('w.summaryTime', { time }, { interrupt: true })
+      if (w.holdMs !== null) coach.announce({ key: 'w.summaryHold', vars: { time } }, PRIORITY.milestone, { force: true })
+      else if (w.reps) coach.announce({ key: 'w.summaryReps', vars: { n: w.reps, time } }, PRIORITY.milestone, { force: true })
+      else coach.announce({ key: 'w.summaryTime', vars: { time } }, PRIORITY.milestone, { force: true })
     }
   }, [finish])
 
@@ -148,21 +161,37 @@ function Session({ def }: { def: ExerciseDef }) {
     const id = window.setTimeout(end, 0)
     return () => window.clearTimeout(id)
   }, [busy, ready, end])
-  useEffect(() => stopSpeaking, [])
+  useEffect(() => () => coach.stop(), [])
 
   // ---------------------------------------------------------------- voice
   useEffect(() => {
-    if (state !== 'running' || !live || !settings.voiceCoaching) return
+    if (state !== 'running' || !live) return
+    const m = milestones.current
+    if (m) {
+      const key = m.onReps(live.reps, live.cues.length === 0)
+      if (key) coach.announce({ key }, PRIORITY.milestone)
+    }
+    if (!settings.voiceCoaching) return
     const u = guide.current.next(live, def.mode, elapsedMs, performance.now(), settings.voiceCorrections)
-    if (!u) return
-    if ('text' in u) speak(u.text, { interrupt: true })
-    else say(u.key, u.vars, { interrupt: u.key === 'w.targetReached' })
+    // The target message comes from the milestones above, so the guide's own one is skipped.
+    if (!u || ('key' in u && u.key === 'w.targetReached')) return
+    if ('text' in u) coach.announce({ text: u.text }, PRIORITY.encouragement)
+    else coach.announce({ key: u.key, vars: u.vars }, priorityForKey(u.key))
   }, [live, state, elapsedMs, def.mode, settings.voiceCoaching, settings.voiceCorrections])
+
+  // Speech stops when the page is hidden (phone locked, another app opened).
+  useEffect(() => {
+    const hide = () => {
+      if (document.hidden) coach.stop()
+    }
+    document.addEventListener('visibilitychange', hide)
+    return () => document.removeEventListener('visibilitychange', hide)
+  }, [])
 
   const askStop = (spoken = false) => {
     pause()
     setAsking('stop')
-    if (spoken) say('v.sayYes', undefined, { interrupt: true })
+    if (spoken) coach.announce({ key: 'v.sayYes' }, PRIORITY.correction, { force: true })
   }
   const keepGoing = () => {
     setAsking(null)
@@ -191,7 +220,7 @@ function Session({ def }: { def: ExerciseDef }) {
     else if (c === 'stop' && busy) askStop(true)
     else if (c === 'repeat') instruct()
     else if (c === 'help') openAssist('assist-voice')
-    else if (c === 'progress') say('v.progress', { ...totals(lastWeek(workouts.all())) }, { interrupt: true })
+    else if (c === 'progress') coach.announce({ key: 'v.progress', vars: { ...totals(lastWeek(workouts.all())) } }, PRIORITY.encouragement, { force: true })
     else if (c === 'library' && !busy) void navigate('/library')
   }
   const commands = useVoiceCommands(settings.voiceCommands, onCommand)
@@ -209,7 +238,6 @@ function Session({ def }: { def: ExerciseDef }) {
   }, [def, t])
 
   // ---------------------------------------------------------------- screen
-  const mirrored = mirrorOverride ?? camera.facingMode !== 'environment'
   const name = pose ? t(`pose.${pose}`) : t(`ex.${def.id}`)
   const main = live ? (def.mode === 'reps' ? String(live.reps) : clock(def.mode === 'hold' ? (live.holdMs ?? 0) : elapsedMs)) : def.mode === 'reps' ? '0' : '0:00'
   const message = useMessage(live, state === 'running', elapsedMs)
@@ -302,6 +330,7 @@ function Session({ def }: { def: ExerciseDef }) {
               </dl>
             </details>
           )}
+          <CoachBar />
           <details className="card card--light fold">
             <summary>{t('w.settings')}</summary>
             <div className="stack">

@@ -12,4 +12,4 @@ export function useItemName() {
   return (id: string) => itemName(t, id)
 }
 /** Opens the camera for tracked exercises and the write-down form for the rest. */
-export const trackLink = (c: CatalogueItem) => (c.tracker ? `/workout/${c.tracker.exercise}${c.tracker.pose ? `?pose=${c.tracker.pose}` : ''}` : `/workout/log?exercise=${c.id}`)
+export const trackLink = (c: CatalogueItem) => (c.tracker ? `/workout/${c.tracker.exercise}/preview${c.tracker.pose ? `?pose=${c.tracker.pose}` : ''}` : `/workout/log?exercise=${c.id}`)

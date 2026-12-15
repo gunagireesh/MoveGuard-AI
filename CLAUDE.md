@@ -103,6 +103,18 @@ Original v0.2.0 zip kept at `C:\Users\HP\Downloads\moveguard-ai.zip`.
 - **Assistant JSON fix (2026-12-15, not committed):** the answer showed raw workout JSON (a fenced block the model wrote; the sanitizer kept it). Now workout data goes to Gemini as a separate internal part; a reply with code, JSON, prompt text or copied dataset text is rejected (next model, then the rules, never edited); rep counts are answered from the measurements. Tests: `backend/tests/test_assistant_output.py`, `frontend/src/features/assistant/__tests__/assistant.test.ts`.
 - Never add Claude as co-author or any Claude attribution to commits or PRs (owner, 2026-12-15).
 
+- **Exercise demonstration preview (2026-12-15): built and tested, NOT committed.** Each exercise opens a preview first
+  (`/workout/<id>/preview`), with a player, written steps, and Start Workout to the existing session. Catalogue:
+  `frontend/src/features/exercises/demoCatalog.ts` (`video.available` stays false until a real licensed clip is in
+  `frontend/public/videos/exercises/`). **No demonstration clips have been supplied yet.** The service worker does not cache `/videos/`.
+  Instructions are English only and not reviewed by a professional. Browser and phone checks were NOT run (no Chrome in the build sandbox).
+
+- **Voice coach for camera workouts (2026-12-15): built and unit-tested, NOT committed, NOT tried with a real voice or a real person.**
+  One engine, `frontend/src/features/voice/coach.ts` (priorities, cooldowns, queue of 3, interrupts, mute, stop, voice ON/OFF). It plays
+  through the existing ElevenLabs player with browser-voice fallback. Camera-position guidance (`framing.ts`) and repetition praise,
+  two-remaining and completion (`milestones.ts`) apply to squats. Squat detection and counting are unchanged. Controls: `components/voice/CoachBar.tsx`.
+  Not done: voice selection and separate volume control; tests on iPhone and Android; a real voice check during a workout.
+
 ## Where things are
 
 - `ml/scripts/01..07_*.py`: dataset pipeline; `ml/scripts/squat_features.py` is the Python port of the app's squat maths. Keep the two in sync (parity test: `frontend/parity/parity.test.ts`).
