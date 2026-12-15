@@ -11,6 +11,8 @@ export interface ChatTurn {
   source?: AnswerSource
   model?: string | null
   note?: string
+  /** Adaption dataset examples given to the AI for this answer (retrieval, not fine-tuning). */
+  examplesUsed?: number
 }
 
 export interface Answer {
@@ -19,6 +21,7 @@ export interface Answer {
   model?: string | null
   /** Why the rule-based fallback was used, when AI was expected. */
   note?: string
+  examplesUsed?: number
 }
 
 interface ServerAnswer {
@@ -26,6 +29,7 @@ interface ServerAnswer {
   text?: string
   model?: string | null
   code?: string
+  examples_used?: number
 }
 
 /**
@@ -42,7 +46,7 @@ export async function askAssistant(history: ChatTurn[], question: string, contex
   while (messages.length && messages[0].role !== 'user') messages.shift()
   const res = await apiPost<ServerAnswer>('/api/assistant/chat', { messages, context: opts.shareWorkoutData ? context : null }, 45000)
   if (res.ok && res.data?.text && (res.data.source === 'ai' || res.data.source === 'safety')) {
-    return { source: res.data.source, text: res.data.text, model: res.data.model ?? null }
+    return { source: res.data.source, text: res.data.text, model: res.data.model ?? null, examplesUsed: res.data.examples_used ?? 0 }
   }
   const why = res.status === 0 ? 'the AI service could not be reached' : res.data?.code === 'ai_not_configured' ? 'no AI service is configured' : 'the AI service did not answer'
   return { source: 'rule', text: ruleAnswer(question, context), note: `Answered by built-in rules because ${why}.` }

@@ -12,6 +12,8 @@ from unittest import mock
 
 os.environ["MOVEGUARD_SMS_PROVIDER"] = "mock"
 os.environ["ANTHROPIC_API_KEY"] = ""
+os.environ["GEMINI_API_KEY"] = ""
+os.environ["ELEVENLABS_API_KEY"] = ""
 os.environ["ANTHROPIC_AUTH_TOKEN"] = ""
 os.environ["MOVEGUARD_SERVER_SECRET"] = "test-secret-not-used-anywhere-else"
 

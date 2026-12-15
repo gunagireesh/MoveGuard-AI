@@ -68,7 +68,7 @@ npm run dev        # http://localhost:5173  (or npm run dev:phone for HTTPS on a
 ```
 
 Without the backend the app still works: the assistant answers from built-in rules and alerts fall back to a pre-filled SMS.
-To enable Claude, put `ANTHROPIC_API_KEY=...` in `backend\.env` (git-ignored). See `backend/README.md` and `docs/ASSISTANT_AND_EMERGENCY.md`.
+To enable Claude, put `ANTHROPIC_API_KEY=...` in `backend\.env` (git-ignored). See `backend/README.md` and `docs/ASSISTANT_AND_EMERGENCY.md`. To use Google Gemini (preferred) and the ElevenLabs voice, see `docs/THREE_TECHNOLOGY_STATUS.md`.
 
 ## Folder structure
 

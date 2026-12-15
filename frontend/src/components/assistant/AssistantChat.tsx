@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Bot, Mic, MicOff, Send, ShieldAlert, Volume2, VolumeX } from 'lucide-react'
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import { Bot, Mic, MicOff, Send, ShieldAlert, Square, Volume2, VolumeX } from 'lucide-react'
 import { askAssistant, type ChatTurn } from '../../features/assistant/assistantClient'
 import { describeContext, type WorkoutContext } from '../../features/assistant/context'
 import { updateConsents, updateSettings, useProfile } from '../../features/profile/profileStore'
-import { canListen, canSpeak, listenOnce, speak, stopSpeaking } from '../../features/voice/speech'
+import { canListen, canSpeak, listenOnce } from '../../features/voice/speech'
+import { getPlayback, playVoice, stopVoice, subscribePlayback, unlockAudio } from '../../features/voice/voicePlayer'
 import { useBackendStatus } from '../../lib/useBackendStatus'
 
 const SUGGESTIONS_LIVE = ['How many reps do I have left?', 'Is my tracking OK?', 'How was my depth?', 'Any form feedback?']
-const SUGGESTIONS_GENERAL = ['How do I do a squat?', 'Suggest a warm-up', 'How long should I rest?', 'Beginner routine?']
+const SUGGESTIONS_GENERAL = ['How do I do a squat?', 'How do I do a push-up?', 'Suggest a warm-up', 'How long should I rest?', 'Beginner routine?']
+
+const PROVIDER_NAME: Record<string, string> = { gemini: 'Google Gemini', anthropic: 'Claude (Anthropic)' }
 
 const SOURCE_LABEL = { ai: 'AI-generated', rule: 'Rule-based answer', safety: 'Safety message' } as const
 
@@ -31,6 +34,9 @@ export default function AssistantChat({ getContext, onEmergency, compact = false
   const endRef = useRef<HTMLDivElement>(null)
   const readAloud = profile.settings.readAnswersAloud
   const aiOn = status.ai.available
+  const aiName = PROVIDER_NAME[status.ai.provider ?? ''] ?? 'the AI service'
+  const aiVoice = status.voice?.available ?? false
+  const playback = useSyncExternalStore(subscribePlayback, getPlayback)
 
   useEffect(() => {
     const id = window.setInterval(() => setContextLine(describeContext(getContext())), 1000)
@@ -41,20 +47,29 @@ export default function AssistantChat({ getContext, onEmergency, compact = false
     endRef.current?.scrollIntoView({ block: 'nearest' })
   }, [turns, busy])
 
-  useEffect(() => () => stopListen.current?.(), [])
+  useEffect(
+    () => () => {
+      stopListen.current?.()
+      stopVoice()
+    },
+    [],
+  )
 
   const ask = async (q: string) => {
     const question = q.trim()
     if (!question || busy) return
+    stopVoice()
+    if (readAloud && aiVoice) unlockAudio() // must happen inside the tap, before any await
     setInput('')
     const history = turns
     setTurns((t) => [...t, { role: 'user', content: question }])
     setBusy(true)
     const ctx = getContext()
     const ans = await askAssistant(history, question, ctx, { aiAvailable: aiOn, shareWorkoutData: profile.consents.shareWorkoutDataWithAI })
-    setTurns((t) => [...t, { role: 'assistant', content: ans.text, source: ans.source, model: ans.model, note: ans.note }])
+    setTurns((t) => [...t, { role: 'assistant', content: ans.text, source: ans.source, model: ans.model, note: ans.note, examplesUsed: ans.examplesUsed }])
     setBusy(false)
-    if (readAloud) speak(ans.text, { interrupt: true })
+    // The question is at history.length, so this answer is the next one.
+    if (readAloud) void playVoice(history.length + 1, ans.text, aiVoice)
   }
 
   const submit = (e: FormEvent) => {
@@ -88,7 +103,7 @@ export default function AssistantChat({ getContext, onEmergency, compact = false
     <div className={`chat ${compact ? 'chat--compact' : ''}`}>
       <div className="chat__status">
         <span className={`chat__mode chat__mode--${aiOn ? 'ai' : 'rule'}`}>
-          {!checked ? 'Checking AI service…' : aiOn ? `AI on (${status.ai.model ?? 'Claude'})` : 'Rule-based mode (no AI service configured)'}
+          {!checked ? 'Checking AI service…' : aiOn ? `AI on (${aiName})` : 'Rule-based mode (no AI service configured)'}
         </span>
         <span className="chat__context">{contextLine}</span>
       </div>
@@ -97,7 +112,7 @@ export default function AssistantChat({ getContext, onEmergency, compact = false
         {turns.length === 0 && (
           <div className="chat__empty">
             <Bot size={28} aria-hidden="true" />
-            <p>Ask about your reps, depth, joint angles, tracking, warm-ups, rest or squat technique. I give fitness information, not medical advice.</p>
+            <p>Ask about your reps, depth, joint angles, tracking, warm-ups, rest or exercise technique. I give fitness information, not medical advice.</p>
           </div>
         )}
         {turns.map((t, i) => (
@@ -110,6 +125,31 @@ export default function AssistantChat({ getContext, onEmergency, compact = false
             )}
             <p>{t.content}</p>
             {t.note && <p className="chat__note">{t.note}</p>}
+            {!!t.examplesUsed && (
+              <p className="chat__note">
+                {t.examplesUsed} matching example{t.examplesUsed > 1 ? 's' : ''} from the Adaption dataset given to the AI as reference
+              </p>
+            )}
+            {t.role === 'assistant' && (aiVoice || canSpeak()) && (
+              <div className="chat__voice">
+                {playback.id === i && playback.state !== 'idle' ? (
+                  <button type="button" className="btn btn--secondary chat__speak" onClick={stopVoice} aria-label="Stop playback">
+                    <Square size={14} aria-hidden="true" /> Stop
+                  </button>
+                ) : (
+                  <button type="button" className="btn btn--secondary chat__speak" onClick={() => void playVoice(i, t.content, aiVoice)} aria-label="Speak this answer">
+                    <Volume2 size={14} aria-hidden="true" /> Speak
+                  </button>
+                )}
+                {playback.id === i && (
+                  <span className="chat__note" role="status">
+                    {playback.state === 'loading' && 'Preparing audio…'}
+                    {playback.state === 'playing' && (playback.engine === 'elevenlabs' ? 'AI voice (ElevenLabs)' : aiVoice ? 'AI voice unavailable, using the browser voice' : 'Browser voice')}
+                    {playback.error}
+                  </span>
+                )}
+              </div>
+            )}
             {t.source === 'safety' && onEmergency && (
               <button type="button" className="btn btn--secondary chat__sos" onClick={onEmergency}>
                 Open emergency options
@@ -149,13 +189,13 @@ export default function AssistantChat({ getContext, onEmergency, compact = false
       </form>
 
       <div className="chat__options">
-        {canSpeak() && (
+        {(aiVoice || canSpeak()) && (
           <label className="toggle">
             <input
               type="checkbox"
               checked={readAloud}
               onChange={(e) => {
-                if (!e.target.checked) stopSpeaking()
+                if (!e.target.checked) stopVoice()
                 updateSettings({ readAnswersAloud: e.target.checked })
               }}
             />
@@ -171,8 +211,9 @@ export default function AssistantChat({ getContext, onEmergency, compact = false
       </div>
       <p className="chat__privacy">
         {aiOn
-          ? 'AI answers come from Claude (Anthropic) through the MoveGuard server. Only your question and workout numbers (reps, angles, tracking) are sent, never camera images.'
+          ? `AI answers come from ${aiName} through the MoveGuard server. Your chat messages and, if allowed, your workout numbers (reps, angles, tracking) are sent, never camera images.`
           : 'Answers are produced on this device by fixed rules from your measured workout data.'}
+        {aiVoice && ' When you press Speak, the answer text is sent to ElevenLabs to create the audio.'}
         {canListen() && ' Voice input uses your browser’s speech service; in Chrome the audio is sent to Google for recognition.'}
         {voiceNote && <strong> {voiceNote}</strong>}
       </p>

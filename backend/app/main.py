@@ -10,9 +10,10 @@ import re
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, field_validator
 
+from . import adaption_examples, gemini, voice
 from . import assistant as assistant_mod
 from .config import load_settings
 from .emergency_message import build_message
@@ -69,12 +70,34 @@ def assistant_chat(body: ChatRequest, request: Request):
         raise HTTPException(status_code=422, detail={"code": "bad_request", "message": "Last message must be from the user."})
     if assistant_mod.has_red_flag(last.content):
         return {"source": "safety", "model": None, "text": assistant_mod.SAFETY_MESSAGE}
-    if not settings.anthropic_configured:
+    if settings.ai_provider is None:
         return JSONResponse(status_code=503, content={"code": "ai_not_configured", "message": "No AI provider is configured on the server."})
     try:
-        return assistant_mod.ask_claude(settings, [m.model_dump() for m in body.messages], body.context)
+        messages = [m.model_dump() for m in body.messages]
+        if settings.ai_provider == "gemini":
+            return gemini.ask_gemini(settings, messages, body.context, adaption_examples.retrieve(last.content))
+        return assistant_mod.ask_claude(settings, messages, body.context)
     except assistant_mod.AssistantUnavailable as e:
         return JSONResponse(status_code=502, content={"code": "ai_unavailable", "reason": str(e), "message": "The AI service did not answer."})
+
+
+class SpeakRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=voice.MAX_CHARS)
+
+
+@app.post("/api/assistant/speak")
+def assistant_speak(body: SpeakRequest, request: Request):
+    """Speak an assistant answer. Any failure is a JSON error, and the browser then uses its own voice."""
+    _limit(f"speak:{_client_key(request)}", 12, 60)
+    if not body.text.strip():
+        raise HTTPException(status_code=422, detail={"code": "bad_request", "message": "Nothing to speak."})
+    if not settings.voice_configured:
+        return JSONResponse(status_code=503, content={"code": "voice_not_configured", "message": "AI voice is not configured on the server."})
+    try:
+        audio = voice.synthesize(settings, body.text)
+    except voice.VoiceUnavailable as e:
+        return JSONResponse(status_code=502, content={"code": "voice_unavailable", "reason": str(e), "message": "The voice service did not answer."})
+    return Response(content=audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
 # ---------------------------------------------------------------- contact verification

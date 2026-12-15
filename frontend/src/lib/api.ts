@@ -36,6 +36,8 @@ export interface BackendStatus {
   reachable: boolean
   ai: { available: boolean; provider: string | null; model: string | null }
   sms: { available: boolean; provider: string | null; test_mode: boolean }
+  /** Missing when the server is an older version. */
+  voice?: { available: boolean; provider: string | null }
 }
 
 export const OFFLINE_STATUS: BackendStatus = {
@@ -56,7 +58,7 @@ export async function getBackendStatus(force = false): Promise<BackendStatus> {
     const res = await fetch('/api/health', { signal: ctrl.signal })
     if (res.ok) {
       const d = (await res.json()) as Omit<BackendStatus, 'reachable'>
-      if (d?.ai && d?.sms) value = { reachable: true, ai: d.ai, sms: d.sms }
+      if (d?.ai && d?.sms) value = { reachable: true, ai: d.ai, sms: d.sms, voice: d.voice }
     }
   } catch {
     value = OFFLINE_STATUS

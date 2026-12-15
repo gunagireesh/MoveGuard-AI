@@ -26,12 +26,12 @@ function live(over: Partial<WorkoutContext> = {}): WorkoutContext {
 
 describe('safety red flags', () => {
   it('catches pain, dizziness, breathing difficulty and discomfort', () => {
-    for (const q of ['My knee hurts', 'I feel dizzy', 'I have chest pain', "I can't breathe", 'sharp pain in my back', 'I feel some discomfort', 'I fell down']) {
+    for (const q of ['My knee hurts', 'I feel dizzy', 'I have chest pain', "I can't breathe", 'sharp pain in my back', 'I feel some discomfort', 'I fell down', 'my chest feels tight', "I can't catch my breath", 'I can’t breathe', 'a sharp pinch in my knee']) {
       expect(hasRedFlag(q), q).toBe(true)
     }
   })
   it('does not flag ordinary technique questions', () => {
-    for (const q of ['How many reps left?', 'Should I keep my chest up?', 'How should I breathe during squats?', 'Explain the squat', 'Suggest a warm-up']) {
+    for (const q of ['How many reps left?', 'Should I keep my chest up?', 'How should I breathe during squats?', 'Explain the squat', 'Suggest a warm-up', 'Should I pinch my shoulder blades together?']) {
       expect(hasRedFlag(q), q).toBe(false)
     }
   })

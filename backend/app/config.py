@@ -7,11 +7,15 @@ from __future__ import annotations
 
 import os
 import secrets
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BACKEND_DIR / "data"
+
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_GEMINI_BACKUP_MODEL = "gemini-3.6-flash"
+DEFAULT_ELEVENLABS_MODEL = "eleven_flash_v2_5"
 
 
 def load_dotenv(path: Path = BACKEND_DIR / ".env") -> None:
@@ -43,6 +47,23 @@ class Settings:
     twilio_from: str
     twilio_service_sid: str
     server_secret: bytes
+    gemini_api_key: str = field(default="", repr=False)
+    gemini_model: str = DEFAULT_GEMINI_MODEL
+    gemini_backup_model: str = DEFAULT_GEMINI_BACKUP_MODEL
+    elevenlabs_api_key: str = field(default="", repr=False)
+    elevenlabs_voice_id: str = ""
+    elevenlabs_model_id: str = DEFAULT_ELEVENLABS_MODEL
+
+    @property
+    def ai_provider(self) -> str | None:
+        """Gemini first; Claude is used only when no Gemini key is set."""
+        if self.gemini_api_key:
+            return "gemini"
+        return "anthropic" if self.anthropic_configured else None
+
+    @property
+    def voice_configured(self) -> bool:
+        return bool(self.elevenlabs_api_key and self.elevenlabs_voice_id)
 
     @property
     def sms_configured(self) -> bool:
@@ -53,8 +74,10 @@ class Settings:
         return False
 
     def public_status(self) -> dict:
+        provider = self.ai_provider
         return {
-            "ai": {"available": self.anthropic_configured, "provider": "anthropic" if self.anthropic_configured else None, "model": self.ai_model if self.anthropic_configured else None},
+            "ai": {"available": provider is not None, "provider": provider, "model": {"gemini": self.gemini_model, "anthropic": self.ai_model}.get(provider)},
+            "voice": {"available": self.voice_configured, "provider": "elevenlabs" if self.voice_configured else None},
             "sms": {"available": self.sms_configured, "provider": self.sms_provider if self.sms_configured else None, "test_mode": self.sms_provider == "mock"},
         }
 
@@ -88,4 +111,10 @@ def load_settings() -> Settings:
         twilio_from=_env("TWILIO_FROM_NUMBER"),
         twilio_service_sid=_env("TWILIO_MESSAGING_SERVICE_SID"),
         server_secret=_server_secret(),
+        gemini_api_key=_env("GEMINI_API_KEY"),
+        gemini_model=_env("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL,
+        gemini_backup_model=_env("GEMINI_BACKUP_MODEL") or DEFAULT_GEMINI_BACKUP_MODEL,
+        elevenlabs_api_key=_env("ELEVENLABS_API_KEY"),
+        elevenlabs_voice_id=_env("ELEVENLABS_VOICE_ID"),
+        elevenlabs_model_id=_env("ELEVENLABS_MODEL_ID") or DEFAULT_ELEVENLABS_MODEL,
     )

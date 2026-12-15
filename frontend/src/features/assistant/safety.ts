@@ -10,10 +10,12 @@ const RED_FLAG_PATTERNS = [
   /\bpalpitations?\b/, /\bheart (is )?(racing|pounding)\b/, /\bnause(a|ous)\b/, /\bvomit/,
   /\bnumb(ness)?\b/, /\btingl(e|ing)\b/, /\binjur(y|ed|ies)\b/, /\bi (fell|fall)\b/, /\bfell down\b/,
   /\bswollen\b/, /\bswelling\b/, /\bpopp?ed\b/, /\bunwell\b/, /\bdiscomfort\b/,
+  /\bchest (feels?|is|gets?) (very |really |so |a bit )?(tight|heavy|painful)\b/, /\b(can'?t|cannot|can not|couldn'?t) (breathe|catch my breath|get (enough )?air)\b/,
+  /\b(sharp|painful) pinch/, /\bpinch(es|ing)? (feeling )?(in|on|inside) (my|the)\b/,
 ]
 
 export function hasRedFlag(text: string): boolean {
-  const t = text.toLowerCase()
+  const t = text.toLowerCase().replace(/\u2019/g, "'")
   return RED_FLAG_PATTERNS.some((re) => re.test(t))
 }
 

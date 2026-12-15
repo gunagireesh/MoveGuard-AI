@@ -89,6 +89,9 @@
 .chat__source--safety { color: var(--red); }
 .chat__note { margin-top: 6px; font-size: 0.75rem; color: var(--text-muted); }
 .chat__sos { margin-top: 8px; }
+.chat__voice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; }
+.chat__voice .chat__note { margin-top: 0; }
+.chat__speak { min-height: 44px; padding: 6px 14px; font-size: 0.8125rem; }
 .chat__typing { color: var(--text-muted); font-style: italic; }
 .chat__chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
 .chat__chips .chip { flex: none; }
